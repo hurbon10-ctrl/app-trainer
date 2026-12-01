@@ -1577,11 +1577,8 @@ function buildSpeedInstruction(callsign, targetSpd, refSpd){
 const ATC_DIGIT_WORDS={'0':'zero','1':'wun','2':'two','3':'tree','4':'four','5':'fife','6':'six','7':'seven','8':'eight','9':'niner'};
 const ATC_NATO_WORDS={A:'alpha',B:'bravo',C:'charlie',D:'delta',E:'echo',F:'foxtrot',G:'golf',H:'hotel',I:'india',J:'juliett',K:'kilo',L:'lima',M:'mike',N:'november',O:'oscar',P:'papa',Q:'quebec',R:'romeo',S:'sierra',T:'tango',U:'uniform',V:'victor',W:'whiskey',X:'x-ray',Y:'yankee',Z:'zulu'};
 const ATC_TELEPHONY_KEY='atc_callsign_telephony_v1';
-function atcTelephonyDefaults(){ return [
-  {code:'AAR',name:'Asiana'},{code:'KAL',name:'Korean Air'},{code:'IY',name:'Ivory'},
-  {code:'BT',name:'Black Bat'},{code:'KF',name:'Carrier'},{code:'TR',name:'Trooper'},{code:'MG',name:'Magic'}
-]; }
-function atcTelephonyLoad(){ try{ const v=JSON.parse(localStorage.getItem(ATC_TELEPHONY_KEY)||'null'); if(Array.isArray(v)&&v.length) return v.map(e=>({code:String(e.code||'').toUpperCase(),name:String(e.name||'')})).filter(e=>e.code); }catch{} return atcTelephonyDefaults(); }
+function atcTelephonyDefaults(){ return []; }
+function atcTelephonyLoad(){ try{ const v=JSON.parse(localStorage.getItem(ATC_TELEPHONY_KEY)||'null'); if(Array.isArray(v)) return v.map(e=>({code:String(e.code||'').toUpperCase(),name:String(e.name||'')})).filter(e=>e.code); }catch{} return []; }
 function atcTelephonySave(list){ try{ localStorage.setItem(ATC_TELEPHONY_KEY, JSON.stringify(list||[])); }catch{} }
 function spokenDigits(str){ return String(str||'').split('').map(ch=>ATC_DIGIT_WORDS[ch]||ATC_NATO_WORDS[ch.toUpperCase()]||ch).join(' '); }
 function spokenCallsign(cs){
@@ -4090,7 +4087,8 @@ function exportAllData(){
     procedures:  JSON.parse(localStorage.getItem('atc_procedures_v1') || '{}'),
     mapConfigs:  JSON.parse(localStorage.getItem('atc_map_configs_v1') || '{}'),
     mapConfig:   (window.__radarMap && window.__radarMap.exportConfig) ? window.__radarMap.exportConfig() : null,
-    cockpitConfig: (window.__cockpitHud && window.__cockpitHud.exportConfig) ? window.__cockpitHud.exportConfig() : null
+    cockpitConfig: (window.__cockpitHud && window.__cockpitHud.exportConfig) ? window.__cockpitHud.exportConfig() : null,
+    telephony:   atcTelephonyLoad()
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const url = URL.createObjectURL(blob);
@@ -4151,6 +4149,21 @@ function importAllData(file){
       if(data.cockpitConfig && window.__cockpitHud && window.__cockpitHud.importConfig){
         window.__cockpitHud.importConfig(data.cockpitConfig);
         imported.push('조종석 HUD 상태');
+      }
+      if(Array.isArray(data.telephony)){
+        const existing = atcTelephonyLoad();
+        let added = 0;
+        for(const e of data.telephony){
+          const code = String((e && e.code) || '').trim().toUpperCase();
+          const name = String((e && e.name) || '').trim();
+          if(!code) continue;
+          const found = existing.find(x => x.code === code);
+          if(found) found.name = name; else existing.push({code:code, name:name});
+          added++;
+        }
+        atcTelephonySave(existing);
+        imported.push(`CALLSIGN 발음 ${added}개`);
+        if(window.__voiceAtc && window.__voiceAtc.refreshCsTable) window.__voiceAtc.refreshCsTable();
       }
       const msg = imported.length ? imported.join(', ') + ' 가져옴' : '가져올 데이터 없음';
       document.getElementById('transferStatus').textContent = msg;
@@ -6433,7 +6446,7 @@ tick();
       '  </div>',
       '  <div class="actions">',
       '    <button id="csAddBtn" type="button">추가</button>',
-      '    <button id="csResetBtn" class="secondary" type="button">기본값</button>',
+      '    <button id="csResetBtn" class="secondary" type="button">전체 삭제</button>',
       '  </div>',
       '</div>'
     ].join('');
@@ -6465,8 +6478,8 @@ tick();
       dom.statusLine.textContent='CALLSIGN 발음 저장됨 - '+code+' -> '+name;
     });
     document.getElementById('csResetBtn').addEventListener('click', function(){
-      atcTelephonySave(atcTelephonyDefaults()); renderCsTable();
-      dom.statusLine.textContent='CALLSIGN 발음 기본값 복원';
+      atcTelephonySave([]); renderCsTable();
+      dom.statusLine.textContent='CALLSIGN 발음 전체 삭제됨';
     });
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR) setPttStatus('이 브라우저는 음성 인식 미지원 - Chrome/Edge에서 열어주세요');
@@ -6486,7 +6499,7 @@ tick();
   }
   buildVoicePanel();
   renderCsTable();
-  window.__voiceAtc={ processVoiceCommand:processVoiceCommand, fnNormalizeTranscript:fnNormalizeTranscript, fnParseCommands:fnParseCommands, fnResolveTrack:fnResolveTrack, fnLev:fnLev, atcTelephonyLoad:atcTelephonyLoad };
+  window.__voiceAtc={ processVoiceCommand:processVoiceCommand, fnNormalizeTranscript:fnNormalizeTranscript, fnParseCommands:fnParseCommands, fnResolveTrack:fnResolveTrack, fnLev:fnLev, atcTelephonyLoad:atcTelephonyLoad, refreshCsTable:renderCsTable };
 })();
 /*__VOICE_MODULE_FILE_END__*/
 </script>
