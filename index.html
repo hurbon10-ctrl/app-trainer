@@ -334,7 +334,8 @@
 #loginOverlay{
   position:fixed;inset:0;
   background:radial-gradient(ellipse at 50% 40%,#071a22 0%,#020609 60%,#010305 100%);
-  z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;padding:16px 0;box-sizing:border-box;overflow:hidden;
 }
 #loginRadar{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);opacity:.18;pointer-events:none;}
 #loginCard{
@@ -383,6 +384,99 @@
 }
 #loginFooterL{color:rgba(82,186,255,.35);font-size:11px;letter-spacing:.06em;}
 #loginFooterR{color:rgba(255,255,255,.14);font-size:13px;font-weight:700;letter-spacing:.05em;}
+
+/* ===== 관리자 공지사항 : 로그인 카드 아래 링크 ===== */
+#loginNoticeBtn{
+  position:relative;z-index:2;
+  display:inline-flex;align-items:center;gap:8px;
+  width:auto;flex:none;margin:0;
+  padding:9px 17px;
+  background:rgba(4,10,15,.7);
+  border:1px solid rgba(82,186,255,.2);border-radius:14px;
+  color:#6aa9c0;font-family:Inter,Segoe UI,Arial,sans-serif;font-size:12px;font-weight:600;
+  letter-spacing:.09em;cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s,box-shadow .2s;
+}
+#loginNoticeBtn svg{width:14px;height:14px;flex:none;opacity:.9;}
+#loginNoticeBtn:hover,#loginNoticeBtn:focus-visible{
+  outline:none;color:#96dbff;border-color:rgba(82,186,255,.45);
+  background:rgba(9,24,33,.92);box-shadow:0 0 18px rgba(82,186,255,.14);
+}
+
+/* ===== 관리자 공지사항 : 패널 ===== */
+#noticeModal{
+  position:fixed;inset:0;z-index:100001;
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+#noticeModal.is-open{display:flex;}
+#noticeBackdrop{position:absolute;inset:0;background:rgba(2,6,9,.82);backdrop-filter:blur(3px);}
+#noticePanel{
+  position:relative;
+  width:min(620px,100%);max-height:min(78vh,700px);
+  display:flex;flex-direction:column;
+  border:1px solid rgba(82,186,255,.24);border-radius:14px;
+  background:linear-gradient(160deg,rgba(6,16,22,.99) 0%,rgba(4,10,15,.99) 100%);
+  box-shadow:0 0 0 1px rgba(82,186,255,.06),0 30px 70px rgba(0,0,0,.72),inset 0 1px 0 rgba(82,186,255,.1);
+  animation:noticeIn .18s ease-out;
+}
+@keyframes noticeIn{from{opacity:0;transform:translateY(6px) scale(.995);}to{opacity:1;transform:none;}}
+#noticeHead{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;
+  padding:15px 20px;border-bottom:1px solid rgba(82,186,255,.14);
+}
+#noticeHeadTitle{
+  display:flex;align-items:center;gap:9px;
+  color:#d4f3ff;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+}
+#noticeHeadTitle svg{width:15px;height:15px;flex:none;color:#52baff;opacity:.9;}
+#noticeClose{
+  width:30px;height:30px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(82,186,255,.06);border:1px solid rgba(82,186,255,.18);border-radius:8px;
+  color:#7fc3dd;cursor:pointer;transition:background .2s,color .2s,border-color .2s;
+}
+#noticeClose svg{width:13px;height:13px;}
+#noticeClose:hover,#noticeClose:focus-visible{
+  outline:none;background:rgba(82,186,255,.14);border-color:rgba(82,186,255,.42);color:#d4f3ff;
+}
+#noticeList{
+  overflow-y:auto;flex:1 1 auto;
+  padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;
+}
+#noticeList::-webkit-scrollbar{width:8px;}
+#noticeList::-webkit-scrollbar-thumb{background:rgba(82,186,255,.22);border-radius:4px;}
+#noticeList::-webkit-scrollbar-track{background:transparent;}
+.notice-item{
+  border:1px solid rgba(82,186,255,.14);border-radius:14px;
+  background:rgba(3,9,14,.72);padding:14px 16px;
+}
+.notice-item-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;
+}
+.notice-title{color:#dff6ff;font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1.4;}
+.notice-date{
+  flex:none;color:rgba(82,186,255,.55);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.06em;
+}
+.notice-body{
+  color:#8fb8c6;font-size:12.5px;line-height:1.75;
+  white-space:pre-line;word-break:break-word;
+}
+.notice-empty{
+  padding:28px 0;text-align:center;letter-spacing:.06em;
+  color:rgba(82,186,255,.4);font-size:12px;
+}
+#noticeFoot{
+  flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:10px 20px;border-top:1px solid rgba(82,186,255,.1);
+}
+#noticeFootL{color:rgba(82,186,255,.3);font-size:10px;letter-spacing:.1em;text-transform:uppercase;}
+#noticeFootR{color:rgba(82,186,255,.45);font-size:10px;letter-spacing:.06em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+@media (max-width:560px){
+  #loginOverlay{gap:12px;padding:12px 0;}
+  #noticePanel{max-height:86vh;}
+  #noticeHead{padding:13px 15px;}
+  #noticeList{padding:12px 12px 14px;}
+}
 
 @keyframes loginSweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .login-sweep-arm{transform-origin:200px 200px;animation:loginSweep 4s linear infinite;}
@@ -516,7 +610,152 @@
       <span id="loginFooterR">HB</span>
     </div>
   </div>
+
+  <button type="button" id="loginNoticeBtn" aria-haspopup="dialog" aria-controls="noticeModal" aria-expanded="false">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M4.2 6.2h2L9 4.1v7.8L6.2 9.8h-2a.9.9 0 0 1-.9-.9V7.1a.9.9 0 0 1 .9-.9Z"/>
+      <path d="M11.4 6.1a2.6 2.6 0 0 1 0 3.8"/>
+      <path d="M1.9 6.9v2.2"/>
+    </svg>
+    <span>관리자 공지사항</span>
+  </button>
 </div>
+
+<!-- ===== 관리자 공지사항 : 패널 (로그인 전에도 열람 가능) ===== -->
+<div id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeHeadTitle" aria-hidden="true">
+  <div id="noticeBackdrop" data-notice-close></div>
+  <div id="noticePanel">
+    <div id="noticeHead">
+      <div id="noticeHeadTitle">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M8 1.9a.9.9 0 0 1 .86.62l1.3 4.02h3.06a.9.9 0 0 1 .53 1.63l-2.48 1.8.95 2.94a.9.9 0 0 1-1.39 1.01L8 11.9l-2.83 2.02a.9.9 0 0 1-1.39-1.01l.95-2.94-2.48-1.8a.9.9 0 0 1 .53-1.63h3.06l1.3-4.02A.9.9 0 0 1 8 1.9Z"/>
+        </svg>
+        <span>관리자 공지사항</span>
+      </div>
+      <button type="button" id="noticeClose" data-notice-close aria-label="공지사항 닫기" title="닫기 (Esc)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8"/>
+        </svg>
+      </button>
+    </div>
+    <div id="noticeList"></div>
+    <div id="noticeFoot">
+      <span id="noticeFootL">Approach Control Trainer</span>
+      <span id="noticeFootR"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   관리자 공지사항 (Admin notices)
+   --------------------------------------------------------------------------
+   공지 내용은 아래 ADMIN_NOTICES 배열만 수정하면 됩니다. (사이트 재업로드 필요)
+     id    : 공지 구분용 문자열 (화면에는 표시되지 않음)
+     title : 공지 제목
+     date  : 표시용 날짜 (문자열 그대로 노출)
+     body  : 본문 (줄바꿈은 \n 으로 입력)
+   최신 공지를 위에 두면 그대로 위에서부터 표시됩니다.
+   ========================================================================== */
+const ADMIN_NOTICES = [
+  {
+    id: 'NOTICE-001',
+    title: '접속 코드 안내',
+    date: '2026.12.01',
+    body: 'APPROACH CONTROL TRAINER를 찾아주셔서 감사합니다.\n시뮬레이터 접속 코드는 관리자에게 문의해 주세요.\n공지사항은 로그인 없이도 언제든 확인하실 수 있습니다.'
+  }
+];
+
+(function(){
+  const modal    = document.getElementById('noticeModal');
+  const openBtn  = document.getElementById('loginNoticeBtn');
+  const closeBtn = document.getElementById('noticeClose');
+  const listEl   = document.getElementById('noticeList');
+  const countEl  = document.getElementById('noticeFootR');
+  if(!modal || !openBtn){ return; }
+
+  /* ---- 목록 렌더링 ---- */
+  function renderNotices(){
+    listEl.textContent = '';
+    const notices = Array.isArray(ADMIN_NOTICES) ? ADMIN_NOTICES : [];
+
+    if(notices.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'notice-empty';
+      empty.textContent = '등록된 공지사항이 없습니다.';
+      listEl.appendChild(empty);
+      countEl.textContent = '0 NOTICE';
+      return;
+    }
+
+    notices.forEach(function(n){
+      const item = document.createElement('div');
+      item.className = 'notice-item';
+
+      const head = document.createElement('div');
+      head.className = 'notice-item-head';
+
+      const title = document.createElement('div');
+      title.className = 'notice-title';
+      title.textContent = n && n.title ? String(n.title) : '(제목 없음)';
+
+      const date = document.createElement('div');
+      date.className = 'notice-date';
+      date.textContent = n && n.date ? String(n.date) : '';
+
+      head.appendChild(title);
+      head.appendChild(date);
+
+      const body = document.createElement('div');
+      body.className = 'notice-body';
+      body.textContent = n && n.body ? String(n.body) : '';
+
+      item.appendChild(head);
+      if(body.textContent){ item.appendChild(body); }
+      listEl.appendChild(item);
+    });
+
+    countEl.textContent = notices.length + (notices.length === 1 ? ' NOTICE' : ' NOTICES');
+  }
+
+  /* ---- 열기 / 닫기 ---- */
+  function openNotices(){
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    openBtn.setAttribute('aria-expanded', 'true');
+    listEl.scrollTop = 0;
+    closeBtn.focus({ preventScroll: true });
+  }
+  function closeNotices(){
+    if(!modal.classList.contains('is-open')){ return; }
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    openBtn.setAttribute('aria-expanded', 'false');
+    openBtn.focus({ preventScroll: true });
+  }
+
+  openBtn.addEventListener('click', function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    openNotices();
+  });
+
+  /* 닫기: X 버튼 / 바깥(배경) 클릭 — 배경·버튼에만 걸어 로그인 동작에 영향 없음 */
+  modal.addEventListener('click', function(e){
+    if(e.target.closest('[data-notice-close]')){ closeNotices(); }
+  });
+
+  /* 닫기: Escape (패널이 열려 있을 때만 동작) */
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && modal.classList.contains('is-open')){
+      e.stopPropagation();
+      closeNotices();
+    }
+  }, true);
+
+  renderNotices();
+})();
+</script>
 
 <div class="shell">
   <div class="topbar">
