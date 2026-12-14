@@ -1520,6 +1520,37 @@ function headingVector(hdg){const r=rad(hdg-90);return{x:Math.cos(r),y:Math.sin(
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
 function angleDiff(target,current){let d=normalizeDeg(target-current);if(d>180)d-=360;return d}
+// ── 선회 물리 ────────────────────────────────────────────────────────
+// 선회반경 TR = V² / (g · tan(AOB)). 단위 통일을 위해 g를 NM/h² 로 환산:
+//   9.8 × 3600² ÷ 1852 ≈ 68578.9 NM/h²
+// 각속도 ω(deg/s) = (V / TR) 를 deg/s 로 바꾼 형태 → ω = 1091.4 · tan(bank) / V(kt)
+const G_NM_PER_H2 = 9.8 * 3600 * 3600 / 1852;
+const TURN_RATE_K = G_NM_PER_H2 * (180 / Math.PI) / 3600;
+// 헤딩 오차가 작으면 얕게(8°), 크면 최대 25°까지 기울인다.
+function turnBankForError(errDeg){
+  return clamp(8 + Math.abs(errDeg) * 0.5, 8, 25);
+}
+function turnRateDegPerSec(speedKt, bankDeg){
+  return TURN_RATE_K * Math.tan(rad(bankDeg)) / Math.max(speedKt, 60);
+}
+function turnRadiusNmFor(speedKt, bankDeg){
+  const v = Math.max(speedKt, 60);
+  return (v * v) / (G_NM_PER_H2 * Math.tan(rad(bankDeg)));
+}
+// 현재 실제로 기울고 있는 뱅크(표시용) — 목표와 거의 일치하면 수평.
+function flightBankDeg(t){
+  if(!t) return 0;
+  const err = angleDiff(t.targetHeading ?? t.heading, t.heading);
+  if(!Number.isFinite(err) || Math.abs(err) < 0.25) return 0;
+  return Math.sign(err) * turnBankForError(err);
+}
+// 한 프레임에 허용되는 최대 헤딩 변화량(도). 남은 오차를 넘지 않는다.
+function headingTurnStepDeg(t, dt){
+  const err = angleDiff(t.targetHeading ?? t.heading, t.heading);
+  if(!Number.isFinite(err) || Math.abs(err) < 1e-4) return 0;
+  const rate = turnRateDegPerSec(t.speedKt, turnBankForError(err));
+  return Math.sign(err) * Math.min(Math.abs(err), rate * dt);
+}
 function formatHeading(v){return `${Math.round(normalizeDeg(v)).toString().padStart(3,'0')}°`}
 function formatAlt(v){return `${Math.round(v)} ft`}
 function formatSpeed(v){return `${Math.round(v)} KT`}
@@ -2114,7 +2145,7 @@ function drawRunwayAndSymbols(g, w, h, t){
   const dist = Math.hypot(d.dx, d.dy);
   const relAngle = Math.atan2(rel.right, Math.max(0.05, rel.fwd)) * 180 / Math.PI;
   const pitchDeg = clamp((Math.atan(((currentVerticalRateFpm(t)/60) || 0) / Math.max(80, t.speedKt*1.68781)) * 180 / Math.PI) * state.cockpit.pitchGain, -12, 12);
-  const bankDeg = clamp(angleDiff(t.targetHeading ?? t.heading, t.heading) * 0.55, -28, 28);
+  const bankDeg = flightBankDeg(t);
   drawHudLadder(g, w, h, pitchDeg, bankDeg);
   drawCenterSymbol(g, w, h);
   const xScale = Math.tan(rad(relAngle)) / Math.tan(rad(state.cockpit.fovDeg/2));
@@ -2508,10 +2539,10 @@ function updatePatternMode(t, dt){
       break;
     case 'base':
       if(!manualOverride) t.targetHeading = normalizeDeg(sideHdg + 180);
-      // 표준율 선회(3°/sec) 기준 선회 반경(NM) ≈ 속도(kt)/188.5.
+      // 선회반경 TR = V²/(g·tan(bank)) — 뱅크 25° 기준.
       // 이 반경만큼 미리 선회를 시작해야 파이널 센터라인을 크로스하지 않고 롤아웃할 수 있다.
-      const turnRadiusNm = (t.speedKt || 160) / 188.5;
-      const finalLeadNm = clamp(turnRadiusNm * 1.15, 0.4, 1.6);
+      const turnRadiusNm = turnRadiusNmFor(t.speedKt || 160, 25);
+      const finalLeadNm = clamp(turnRadiusNm * 1.15, 0.4, 2.2);
       if(nmLat <= finalLeadNm){
         t.patternPhase = 'done';
         t.locMode = true;
@@ -2680,7 +2711,6 @@ function updateLocMode(t, dt){
 function updateTrackTruth(dt){
   const wind = windVectorPxPerSec();
   for(const t of state.tracks){
-    const turnRate = 3.0 * dt;
 
     if(t.pattern && t.patternPhase && t.patternPhase !== 'done'){
       updatePatternMode(t, dt);
@@ -2708,7 +2738,8 @@ function updateTrackTruth(dt){
     const altDiff   = t.targetAltitudeFt - t.altitudeFt;
     const altStep   = altDiff > 0 ? Math.min(altDiff, climbRate) : Math.max(altDiff, -descRate);
 
-    t.heading = normalizeDeg(t.heading + clamp(angleDiff(t.targetHeading, t.heading), -turnRate, turnRate));
+    // 속도·뱅크 기반 선회: 표준율 고정(3°/s) 대신 실제 선회반경 공식을 따른다.
+    t.heading = normalizeDeg(t.heading + headingTurnStepDeg(t, dt));
     t.speedKt += (t.targetSpeedKt - t.speedKt) * Math.min(1, dt * 0.20);
     t.altitudeFt += altStep;
     const air = headingVector(t.heading);
@@ -5038,6 +5069,8 @@ function rad(v){return v*Math.PI/180}
 function angleDiff(target,current){let d=normalizeDeg(target-current);if(d>180)d-=360;return d}
 function headingVector(hdg){const r=rad(hdg-90);return{x:Math.cos(r),y:Math.sin(r)}}
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function turnBankForError(errDeg){ return clamp(8 + Math.abs(errDeg) * 0.5, 8, 25); }
+function flightBankDeg(t){ if(!t) return 0; const err = angleDiff(t.targetHeading ?? t.heading, t.heading); if(!Number.isFinite(err) || Math.abs(err) < 0.25) return 0; return Math.sign(err) * turnBankForError(err); }
 function currentVerticalRateFpm(t){ if(!t) return 0; const diff=(t.targetAltitudeFt??t.altitudeFt)-t.altitudeFt; const cmd=Number(t.commandVsFpm ?? t._commandVsFpm ?? 0); if(Number.isFinite(cmd) && Math.abs(cmd) >= 50 && Math.abs(diff) >= 20) return cmd; if(Math.abs(diff) < 20) return 0; return diff>0?Math.abs(t.climbRateFpm||0):-Math.abs(t.descRateFpm||0); }
 function pxToNm(px,snap){ return px / (snap.pxPerNm || 1); }
 function worldDeltaNm(from,to,snap){ return { dx:pxToNm(to.x-from.x,snap), dy:pxToNm(to.y-from.y,snap) }; }
@@ -5165,7 +5198,7 @@ function drawScene(snap,w,h){
   const dist=Math.max(0.1, Math.hypot(d.dx,d.dy));
   const vsi=currentVerticalRateFpm(t);
   const pitchDeg=clamp((Math.atan(((vsi/60)||0)/Math.max(80,t.speedKt*1.68781))*180/Math.PI)*(snap.cockpit.pitchGain||0.55),-12,12);
-  const bankDeg=clamp(angleDiff(t.targetHeading??t.heading,t.heading)*0.55,-28,28);
+  const bankDeg=flightBankDeg(t);
   drawBackdrop(w,h,pitchDeg);
   drawHudLadder(w,h,pitchDeg,bankDeg);
   drawCenterSymbol(w,h);
