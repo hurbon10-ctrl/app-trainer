@@ -6280,13 +6280,26 @@ tick();
   }
   function fnNormalizeTranscript(raw, tele){
     let s=' '+String(raw||'').toLowerCase()+' ';
+    s=s.replace(/(\d)\s*[.,]\s*(\d)/g,'$1__DEC__$2');
     s=s.replace(/[.,!?;:]/g,' ');
     const wordDigits={zero:'0',oh:'0',o:'0',wun:'1',one:'1',two:'2',too:'2',three:'3',tree:'3',four:'4',for:'4',five:'5',fife:'5',six:'6',seven:'7',eight:'8',ait:'8',nine:'9',niner:'9'};
-    s=s.split(/\s+/).map(w=>Object.prototype.hasOwnProperty.call(wordDigits,w)?wordDigits[w]:w).filter(Boolean).join(' ');
-    s=s.replace(/\b(\d(?:\s+\d)+)\b/g, function(seg){ return seg.replace(/\s+/g,''); });
+    const numWords={ten:'10',eleven:'11',twelve:'12',thirteen:'13',fourteen:'14',fifteen:'15',sixteen:'16',seventeen:'17',eighteen:'18',nineteen:'19',twenty:'20',thirty:'30',forty:'40',fifty:'50',sixty:'60',seventy:'70',eighty:'80',ninety:'90'};
+    const letterWords={kay:'k',el:'l',ell:'l',al:'l',em:'m',en:'n',bee:'b',sea:'c',see:'c',dee:'d',ee:'e',eff:'f',gee:'g',aitch:'h',jay:'j',cue:'q',ess:'s',tee:'t',vee:'v',why:'y',zee:'z',zed:'z',ex:'x',eye:'i'};
+    s=s.split(/\s+/).map(function(w){
+      if(Object.prototype.hasOwnProperty.call(numWords,w)) return numWords[w];
+      if(Object.prototype.hasOwnProperty.call(wordDigits,w)) return wordDigits[w];
+      if(Object.prototype.hasOwnProperty.call(letterWords,w)) return letterWords[w];
+      return w;
+    }).filter(Boolean).join(' ');
+    // merge adjacent digit tokens ("one two three" -> "123", "two twenty" -> "220")
+    s=s.replace(/\b(\d+(?:\s+\d+)+)\b/g, function(seg){ return seg.replace(/\s+/g,''); });
     s=s.replace(/(\d+)\s*thousand(?:\s*(\d+)\s*hundred)?/g, function(m,a,b){ return ' '+String(Number(a)*1000+(b?Number(b)*100:0))+' '; });
     s=s.replace(/(\d+)\s*hundred/g, function(m,a){ return ' '+String(Number(a)*100)+' '; });
     s=s.replace(/flight\s*level\s*(\d{3})/g, function(m,a){ return ' '+String(Number(a)*100)+' '; });
+    s=s.replace(/(\d+)\s*(?:point|decimal)\s*(\d+)/g,'$1.$2');
+    s=s.replace(/__DEC__/g,'.').replace(/__dec__/g,'.');
+    // collapse spelled-out letters ("k a l" -> "kal")
+    s=s.replace(/\b([a-z])((?:\s+[a-z])+)\b/g, function(seg){ return seg.replace(/\s+/g,''); });
     const list=(tele||[]);
     list.slice().sort(function(a,b){ return String(b.name||'').length-String(a.name||'').length; }).forEach(function(e){
       const nm=String(e.name||'').trim().toLowerCase(); const code=String(e.code||'').trim().toLowerCase();
@@ -6340,11 +6353,343 @@ tick();
     while((m=reSpd.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'speed',verb:(m[1]==='slow')?'reduce':((m[1]==='speed up')?'increase':m[1]),value:Number(m[2])*(m[2].length===2?10:1),raw:m[2],s:m.index,e:m.index+m[0].length}); }
     const reSpd2=/\bspeed\s+(?:to\s+)?(\d{2,3})\b/g;
     while((m=reSpd2.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'speed',verb:'maintain',value:Number(m[1])*(m[1].length===2?10:1),raw:m[1],s:m.index,e:m.index+m[0].length}); }
+    const reDirect=/\b(?:proceed\s+)?direct\s+(?:to\s+)?([a-z0-9]{1,8})\b/g;
+    while((m=reDirect.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'direct',fixName:m[1].toUpperCase(),s:m.index,e:m.index+m[0].length}); }
+    const reHold=/\bhold(?:\s+(?:at|over)\s+([a-z0-9]{1,8}))?(?:\s+as\s+published)?\b/g;
+    while((m=reHold.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'hold',fixName:(m[1]||'').toUpperCase(),asPublished:/as\s+published/.test(m[0]),s:m.index,e:m.index+m[0].length}); }
+    const reSquawk=/\bsquawk\s+(\d{4})\b/g;
+    while((m=reSquawk.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'squawk',code:m[1],s:m.index,e:m.index+m[0].length}); }
+    const reStandby=/\bstand\s*by\b/g;
+    while((m=reStandby.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'standby',s:m.index,e:m.index+m[0].length}); }
+    const reGoAround=/\bgo\s*around\b/g;
+    while((m=reGoAround.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'goaround',s:m.index,e:m.index+m[0].length}); }
+    const reReport=/\breport\s+(established(?:\s+on\s+(?:the\s+)?localizer)?|localizer|final|base|downwind|upwind|crosswind|field\s+in\s+sight|runway\s+in\s+sight|traffic\s+in\s+sight|position|level|heading|altitude|speed|ready)\b/g;
+    while((m=reReport.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'report',what:m[1].replace(/\s+/g,' ').trim(),s:m.index,e:m.index+m[0].length}); }
+    const reContact=/\bcontact\s+(approach|departure|tower|ground|center|control|clearance|delivery|unicom|atis)(?:\s+(?:on|at)\s+(\d{3}\.\d{1,2}))?\b/g;
+    while((m=reContact.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'contact',facility:m[1],freq:m[2]||'',s:m.index,e:m.index+m[0].length}); }
     return found;
+  }
+  function fnBestWord(tok, list){
+    let best=null, bestD=Infinity;
+    for(const w of list){
+      let d;
+      if(tok===w) d=0;
+      else {
+        const la=String(tok).length, lb=String(w).length;
+        if(la<3||lb<3) continue;
+        const tol=(la<=3||lb<=3)?1:2;
+        d=fnLev(tok,w);
+        if(d>tol) continue;
+      }
+      if(d<bestD){ bestD=d; best=w; }
+    }
+    return best;
+  }
+  function fnFuzzyNumber(tok){
+    tok=String(tok||'');
+    const m=/^(\d{1,5})$/.exec(tok);
+    if(m) return m[1];
+    const words={zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',eleven:'11',twelve:'12',thirteen:'13',fourteen:'14',fifteen:'15',sixteen:'16',seventeen:'17',eighteen:'18',nineteen:'19',twenty:'20',thirty:'30',forty:'40',fifty:'50',sixty:'60',seventy:'70',eighty:'80',ninety:'90'};
+    if(Object.prototype.hasOwnProperty.call(words,tok)) return words[tok];
+    if(tok.length>=4){
+      let best=null, bestD=Infinity;
+      for(const w in words){ const d=fnLev(tok,w); if(d<=1 && d<bestD){ bestD=d; best=words[w]; } }
+      if(best!==null) return best;
+    }
+    return null;
+  }
+  function fnScaleAlt(r){ const v=Number(r); const L=String(r).length; if(L===3 && r[0]==='0') return v*100; return L>=4?v:(L===3?v*10:v*100); }
+  function fnParseCommandsFuzzy(norm){
+    const toks=[]; const re=/\S+/g; let m;
+    while((m=re.exec(norm))) toks.push({t:m[0], s:m.index, e:m.index+m[0].length});
+    const found=[];
+    const overlaps=function(s,e){ return found.some(c=>s<c.e && e>c.s); };
+    const fillersTurn=['heading','course','to','the'];
+    const fillersAlt=['and','to','maintain','up','down','flight','level','at','then'];
+    const fillersSpd=['speed','to','at','down','knots','knot'];
+    const findNum=function(j, maxSkip, skipList){
+      let k=j, skipped=0; const skipWords=[];
+      while(k<toks.length && skipped<maxSkip && skipList.indexOf(toks[k].t)>=0){ skipWords.push(toks[k].t); k++; skipped++; }
+      if(k>=toks.length) return null;
+      const raw=fnFuzzyNumber(toks[k].t);
+      if(raw===null) return null;
+      return {raw:raw, idx:k, e:toks[k].e, skipped:skipWords};
+    };
+    for(let i=0;i<toks.length;i++){
+      const tok=toks[i].t;
+      if(overlaps(toks[i].s, toks[i].e)) continue;
+      if(fnBestWord(tok,['cleared','clear'])){
+        let j=i+1;
+        if(j<toks.length && fnBestWord(toks[j].t,['ils'])) j++;
+        if(j<toks.length && fnBestWord(toks[j].t,['runway'])){
+          j++;
+          if(j<toks.length){
+            const raw=fnFuzzyNumber(toks[j].t);
+            if(raw!==null && raw.length<=2 && Number(raw)>=1 && Number(raw)<=36){
+              found.push({type:'approach', runwayNum:String(Number(raw)), s:toks[i].s, e:toks[j].e, fuzzy:true});
+              i=j; continue;
+            }
+          }
+        }
+      }
+      if(fnBestWord(tok,['turn'])){
+        let j=i+1; let dir='';
+        if(j<toks.length){ const d=fnBestWord(toks[j].t,['left','right']); if(d){ dir=d; j++; } }
+        if(dir){
+          const num=findNum(j, 2, fillersTurn);
+          if(num){
+            let raw=num.raw;
+            if(num.skipped.indexOf('to')>=0) raw='2'+raw;
+            if(raw.length>=2 && raw.length<=3){
+              found.push({type:'heading', dir:dir, value:Number(raw)*(raw.length===2?10:1), raw:raw, s:toks[i].s, e:num.e, fuzzy:true});
+              i=num.idx; continue;
+            }
+          }
+        }
+      }
+      if(fnBestWord(tok,['fly'])){
+        let j=i+1; let dir='';
+        if(j<toks.length){ const d=fnBestWord(toks[j].t,['left','right']); if(d){ dir=d; j++; } }
+        const num=findNum(j, 2, fillersTurn);
+        if(num){
+          let raw=num.raw;
+          if(num.skipped.indexOf('to')>=0) raw='2'+raw;
+          if(raw.length>=2 && raw.length<=3){
+            found.push({type:'heading', dir:dir, value:Number(raw)*(raw.length===2?10:1), raw:raw, s:toks[i].s, e:num.e, fuzzy:true});
+            i=num.idx; continue;
+          }
+        }
+      }
+      const altVerb=fnBestWord(tok,['climb','climbing','descend','descending','descent']);
+      if(altVerb){
+        const verb=altVerb.indexOf('desc')===0?'descend':'climb';
+        const num=findNum(i+1, 4, fillersAlt);
+        if(num){
+          found.push({type:'altitude', verb:verb, value:fnScaleAlt(num.raw), raw:num.raw, s:toks[i].s, e:num.e, fuzzy:true});
+          i=num.idx; continue;
+        }
+      }
+      if(fnBestWord(tok,['maintain','maintaining'])){
+        const num=findNum(i+1, 3, ['at','flight','level','speed','to','and']);
+        if(num){
+          const knots=/knot/.test(norm.slice(toks[i].s));
+          if(knots || num.raw.length<=3){
+            found.push({type:'speed', verb:'maintain', value:Number(num.raw)*(num.raw.length===2?10:1), raw:num.raw, s:toks[i].s, e:num.e, fuzzy:true});
+          } else {
+            found.push({type:'altitude', verb:'maintain', value:fnScaleAlt(num.raw), raw:num.raw, s:toks[i].s, e:num.e, fuzzy:true});
+          }
+          i=num.idx; continue;
+        }
+      }
+      const sp=fnBestWord(tok,['reduce','reducing','slow','slowing','slower','increase','increasing','accelerate','speed']);
+      if(sp){
+        let verb, j=i+1;
+        if(sp==='speed'){
+          if(j<toks.length && fnBestWord(toks[j].t,['up'])){ verb='increase'; j++; }
+          else verb='maintain';
+        } else if(sp==='slow'||sp==='slowing'||sp==='slower'||sp==='reduce'||sp==='reducing') verb='reduce';
+        else verb='increase';
+        const num=findNum(j, 3, fillersSpd);
+        if(num && num.raw.length>=2 && num.raw.length<=3){
+          found.push({type:'speed', verb:verb, value:Number(num.raw)*(num.raw.length===2?10:1), raw:num.raw, s:toks[i].s, e:num.e, fuzzy:true});
+          i=num.idx; continue;
+        }
+      }
+      // squawk NNNN
+      if(fnBestWord(tok,['squawk'])){
+        const num=findNum(i+1, 1, []);
+        if(num && num.raw.length===4){
+          found.push({type:'squawk', code:num.raw, s:toks[i].s, e:num.e, fuzzy:true});
+          i=num.idx; continue;
+        }
+      }
+      // stand by
+      if(tok==='standby' || fnBestWord(tok,['standby'])){
+        found.push({type:'standby', s:toks[i].s, e:toks[i].e, fuzzy:true}); continue;
+      }
+      if(tok==='stand' && i+1<toks.length && toks[i+1].t==='by'){
+        found.push({type:'standby', s:toks[i].s, e:toks[i+1].e, fuzzy:true});
+        i=i+1; continue;
+      }
+      // go around
+      if(fnBestWord(tok,['goaround'])){
+        found.push({type:'goaround', s:toks[i].s, e:toks[i].e, fuzzy:true}); continue;
+      }
+      if(tok==='go' && i+1<toks.length && fnBestWord(toks[i+1].t,['around'])){
+        found.push({type:'goaround', s:toks[i].s, e:toks[i+1].e, fuzzy:true});
+        i=i+1; continue;
+      }
+      // contact <facility> [on|at] [freq]
+      if(fnBestWord(tok,['contact'])){
+        if(i+1<toks.length){
+          const fac=fnBestWord(toks[i+1].t,['approach','departure','tower','ground','center','control','clearance','delivery','unicom','atis']);
+          if(fac){
+            let k=i+2, facWord=fac;
+            if(fac==='clearance' && k<toks.length && fnBestWord(toks[k].t,['delivery'])){ facWord='clearance delivery'; k++; }
+            if(k<toks.length && fnBestWord(toks[k].t,['on','at'])) k++;
+            let freq='';
+            if(k<toks.length && /^\d{3}\.\d{1,2}$/.test(toks[k].t)){ freq=toks[k].t; k++; }
+            found.push({type:'contact', facility:facWord, freq:freq, s:toks[i].s, e:(k>i+1?toks[k-1].e:toks[i+1].e), fuzzy:true});
+            i=Math.max(i, k-1); continue;
+          }
+        }
+      }
+      // report <phrase>
+      if(fnBestWord(tok,['report'])){
+        const rv=['established','on','the','localizer','final','base','downwind','upwind','crosswind','field','in','sight','runway','traffic','position','level','heading','altitude','speed','ready'];
+        let k=i+1; const parts=[];
+        while(k<toks.length && parts.length<5){
+          const w=fnBestWord(toks[k].t,rv);
+          if(!w) break;
+          parts.push(w); k++;
+        }
+        if(parts.length){
+          const what=parts.join(' ').replace(/^on\s+/,'').trim() || parts.join(' ');
+          found.push({type:'report', what:what, s:toks[i].s, e:toks[k-1].e, fuzzy:true});
+          i=k-1; continue;
+        }
+      }
+      // direct [to] <fix>
+      if(fnBestWord(tok,['direct']) || (tok==='proceed' && i+1<toks.length && fnBestWord(toks[i+1].t,['direct']))){
+        let k=tok==='proceed' ? i+2 : i+1;
+        if(k<toks.length && fnBestWord(toks[k].t,['to'])) k++;
+        if(k<toks.length && /^[a-z0-9]{1,8}$/.test(toks[k].t) && !/^\d+$/.test(toks[k].t)){
+          found.push({type:'direct', fixName:toks[k].t.toUpperCase(), s:toks[i].s, e:toks[k].e, fuzzy:true});
+          i=k; continue;
+        }
+      }
+      // hold [at|over <fix>] [as published]
+      if(fnBestWord(tok,['hold','holding'])){
+        let k=i+1, fixName='', asPub=false;
+        if(k<toks.length && fnBestWord(toks[k].t,['at','over'])){
+          if(k+1<toks.length && /^[a-z0-9]{1,8}$/.test(toks[k+1].t)){ fixName=toks[k+1].t.toUpperCase(); k=k+2; }
+        }
+        if(k+1<toks.length && toks[k].t==='as' && fnBestWord(toks[k+1].t,['published'])){ asPub=true; k=k+2; }
+        found.push({type:'hold', fixName:fixName, asPublished:asPub, s:toks[i].s, e:toks[Math.max(i,k-1)].e, fuzzy:true});
+        i=Math.max(i, k-1); continue;
+      }
+    }
+    return found;
+  }
+  function fnValidCommand(c){
+    if(!c) return false;
+    if(c.type==='heading') return Number.isFinite(c.value) && c.value>=0 && c.value<=360 && Math.round(c.value)===c.value;
+    if(c.type==='altitude') return Number.isFinite(c.value) && c.value>=300 && c.value<=45000 && c.value%100===0;
+    if(c.type==='speed') return Number.isFinite(c.value) && c.value>=80 && c.value<=400;
+    if(c.type==='approach'){ const n=Number(c.runwayNum); return Number.isFinite(n) && n>=1 && n<=36; }
+    if(c.type==='squawk') return /^[0-7]{4}$/.test(String(c.code||''));
+    if(c.type==='contact'){
+      const facs=['approach','departure','tower','ground','center','control','clearance','delivery','unicom','atis','clearance delivery'];
+      if(facs.indexOf(String(c.facility||''))<0) return false;
+      if(c.freq){ const f=Number(c.freq); if(!Number.isFinite(f) || f<118 || f>137) return false; }
+      return true;
+    }
+    if(c.type==='direct') return /^[A-Z0-9]{1,8}$/.test(String(c.fixName||''));
+    if(c.type==='hold' || c.type==='report' || c.type==='goaround' || c.type==='standby') return true;
+    return false;
+  }
+  function fnFindCallsignMatches(norm){
+    const stop={turn:1,left:1,right:1,heading:1,course:1,fly:1,climb:1,descend:1,maintain:1,reduce:1,increase:1,slow:1,speed:1,cleared:1,runway:1,approach:1,direct:1,and:1,to:1,at:1,ils:1,up:1,down:1,knot:1,knots:1,flight:1,level:1,the:1,on:1,report:1,established:1,localizer:1,for:1};
+    const out=[]; let m;
+    const re1=/\b([a-z]{2,4})(\d{1,5})\b/g;
+    while((m=re1.exec(norm))) out.push({text:m[1]+m[2], s:m.index, e:m.index+m[0].length});
+    const re2=/\b([a-z]{2,4})\s+(\d{1,5})\b/g;
+    while((m=re2.exec(norm))){
+      if(stop[m[1]]) continue;
+      const s=m.index, e=m.index+m[0].length;
+      if(out.some(x=>s<x.e && e>x.s)) continue;
+      out.push({text:m[1]+m[2], s:s, e:e});
+    }
+    return out;
+  }
+  function fnMatchCallsign(norm, tracks){
+    const matches=fnFindCallsignMatches(norm);
+    let resolved=null;
+    for(const m of matches){
+      const r=fnResolveTrack(m.text, tracks||[]);
+      if(r && (!resolved || (r.exact && !resolved.res.exact))) resolved={res:m, track:r.track, exact:!!r.exact};
+    }
+    return {matches:matches, resolved:resolved};
+  }
+  function fnCoverage(norm, cmds, resolved){
+    const n=norm.length; const mark=new Array(n);
+    const add=function(s,e){ for(let i=Math.max(0,s); i<Math.min(n,e); i++){ if(norm[i]!==' ') mark[i]=1; } };
+    (cmds||[]).forEach(function(c){ add(c.s,c.e); });
+    if(resolved && resolved.res) add(resolved.res.s, resolved.res.e);
+    const vocab={turn:1,turning:1,left:1,right:1,heading:1,course:1,fly:1,climb:1,climbing:1,descend:1,descending:1,descent:1,maintain:1,maintaining:1,reduce:1,reducing:1,increase:1,increasing:1,slow:1,slowing:1,speed:1,cleared:1,clear:1,runway:1,approach:1,ils:1,direct:1,and:1,to:1,at:1,up:1,down:1,knot:1,knots:1,flight:1,level:1,the:1,please:1,now:1,immediately:1,then:1,report:1,reporting:1,established:1,on:1,localizer:1,proceed:1,proceeding:1,hold:1,holding:1,over:1,as:1,published:1,final:1,base:1,downwind:1,upwind:1,crosswind:1,field:1,in:1,sight:1,traffic:1,position:1,ready:1,go:1,around:1,going:1,goaround:1,contact:1,contacting:1,departure:1,tower:1,ground:1,center:1,control:1,clearance:1,delivery:1,unicom:1,atis:1,squawk:1,squawking:1,stand:1,standby:1,by:1,standing:1,resume:1,own:1,navigation:1,climb:1,for:1};
+    // standard phraseology words outside the matched span still count as in-grammar
+    const re=/\S+/g; let m;
+    while((m=re.exec(norm))){
+      if(vocab[m[0]]){ for(let i=m.index;i<m.index+m[0].length;i++) mark[i]=1; }
+    }
+    let cov=0, tot=0;
+    for(let i=0;i<n;i++){ if(norm[i]===' ') continue; tot++; if(mark[i]) cov++; }
+    return {covered:cov, total:tot||1, ratio:cov/(tot||1)};
+  }
+  function fnEvaluateCandidate(raw, rank, tracks, tele){
+    const norm=fnNormalizeTranscript(raw, tele);
+    if(!norm) return {valid:false, raw:String(raw||''), score:-1, reason:'empty'};
+    const cs=fnMatchCallsign(norm, tracks);
+    if(cs.matches.length && !cs.resolved) return {valid:false, raw:String(raw||''), norm:norm, score:-1, reason:'callsign_unresolved'};
+    let cmds=fnParseCommands(norm);
+    let mode='exact';
+    if(!cmds.length){ cmds=fnParseCommandsFuzzy(norm); mode='fuzzy'; }
+    if(!cmds.length) return {valid:false, raw:String(raw||''), norm:norm, score:-1, reason:'no_command'};
+    for(const c of cmds){ if(!fnValidCommand(c)) return {valid:false, raw:String(raw||''), norm:norm, score:-1, reason:'out_of_range', cmds:cmds}; }
+    for(const c of cmds){
+      if(c.type==='direct'){
+        const nm=String(c.fixName||'').toUpperCase();
+        const shapes=((typeof state!=='undefined' && state && state.fm && state.fm.shapes)||[]);
+        const hit=shapes.some(function(sh){ return sh && sh.type==='fix' && String(sh.label||sh.name||'').trim().toUpperCase()===nm; });
+        if(!hit) return {valid:false, raw:String(raw||''), norm:norm, score:-1, reason:'fix_not_found', cmds:cmds};
+      }
+      if(c.type==='hold' && c.fixName){
+        const nm=String(c.fixName||'').toUpperCase();
+        const shapes=((typeof state!=='undefined' && state && state.fm && state.fm.shapes)||[]);
+        const hit=shapes.some(function(sh){ return sh && sh.type==='fix' && String(sh.label||sh.name||'').trim().toUpperCase()===nm; });
+        if(!hit && !c.asPublished) return {valid:false, raw:String(raw||''), norm:norm, score:-1, reason:'fix_not_found', cmds:cmds};
+      }
+    }
+    const cov=fnCoverage(norm, cmds, cs.resolved);
+    if(cov.ratio < 0.75) return {valid:false, raw:String(raw||''), norm:norm, score:-1, reason:'off_grammar', coverage:cov.ratio};
+    let score=0;
+    score += (mode==='exact') ? 200 : 100;
+    if(cs.resolved) score += cs.resolved.exact ? 300 : 150;
+    score += Math.round(80*cov.ratio);
+    score += Math.max(0, 10 - (Number(rank)||0));
+    return {valid:true, raw:String(raw||''), norm:norm, cmds:cmds, mode:mode, track:cs.resolved?cs.resolved.track:null, csExact:cs.resolved?cs.resolved.exact:false, coverage:cov.ratio, score:score, reason:'ok'};
+  }
+  function fnFormatCommand(t, cmds){
+    const last={}; (cmds||[]).forEach(function(c){ last[c.type]=c; });
+    const parts=[];
+    if(last.heading){
+      const c=last.heading; const v=Math.round(c.value);
+      parts.push((c.dir?('Turn '+c.dir+' heading '):'Fly heading ')+String(v).padStart(3,'0'));
+    }
+    if(last.altitude){
+      const c=last.altitude;
+      parts.push((c.verb==='maintain'?'Maintain ':((c.verb==='climb'?'Climb':'Descend')+' and maintain '))+Math.round(c.value)+' ft');
+    }
+    if(last.speed){
+      const c=last.speed;
+      parts.push((c.verb==='maintain'?'Maintain ':((c.verb==='reduce'?'Reduce':'Increase')+' speed to '))+Math.round(c.value)+' kt');
+    }
+    if(last.approach) parts.push('Cleared runway '+last.approach.runwayNum+' approach');
+    if(last.direct) parts.push('Proceed direct '+last.direct.fixName);
+    if(last.hold){
+      parts.push('Hold'+(last.hold.fixName?(' at '+last.hold.fixName):'')+(last.hold.asPublished||!last.hold.fixName?' as published':''));
+    }
+    if(last.report) parts.push('Report '+last.report.what);
+    if(last.goaround) parts.push('Go around');
+    if(last.contact) parts.push('Contact '+last.contact.facility+(last.contact.freq?(' '+last.contact.freq):''));
+    if(last.squawk) parts.push('Squawk '+last.squawk.code);
+    if(last.standby) parts.push('Stand by');
+    return parts.join(' / ');
   }
 /*__VOICE_PURE_END__*/
 
-  let rec=null, recActive=false, finalText='';
+  let rec=null, recActive=false, finalText='', finalSegments=[], interimText='', gotSpeech=false, capActive=false, finalized=true;
+  let endTimer=null, guardTimer=null, silenceTimer=null, maxHoldTimer=null;
 
   function setPttStatus(msg){
     const el=document.getElementById('pttStatus');
@@ -6357,43 +6702,162 @@ tick();
       btn.classList.toggle('danger', recActive);
     }
   }
+  function clearCaptureTimers(){
+    if(silenceTimer){ clearTimeout(silenceTimer); silenceTimer=null; }
+    if(maxHoldTimer){ clearTimeout(maxHoldTimer); maxHoldTimer=null; }
+  }
+  function resetCaptureState(){
+    finalText=''; finalSegments=[]; interimText=''; gotSpeech=false;
+  }
+  function resetSilenceTimer(){
+    if(silenceTimer) clearTimeout(silenceTimer);
+    silenceTimer=setTimeout(function(){ if(capActive) stopPTT(true); }, 3000);
+  }
+  function buildCaptureCandidates(){
+    const segs=finalSegments.filter(function(a){ return a && a.length; });
+    if(!segs.length) return interimText ? [interimText] : [];
+    let cands=[''];
+    for(const alts of segs){
+      const next=[];
+      const top=alts.slice(0,5);
+      for(const base of cands){
+        for(const a of top){
+          next.push((base?base+' ':'')+a);
+          if(next.length>=25) break;
+        }
+        if(next.length>=25) break;
+      }
+      cands=next.slice(0,25);
+    }
+    return cands;
+  }
+  function finalizeCapture(){
+    if(!capActive || finalized) return;
+    finalized=true; capActive=false;
+    clearCaptureTimers();
+    if(endTimer){ clearTimeout(endTimer); endTimer=null; }
+    if(guardTimer){ clearTimeout(guardTimer); guardTimer=null; }
+    recActive=false; updatePttUi();
+    const cands=buildCaptureCandidates();
+    resetCaptureState();
+    if(!cands.length){ setPttStatus('음성 없음 - 다시 PTT'); return; }
+    processVoiceCandidates(cands);
+  }
+  function buildSpeechGrammar(){
+    try{
+      const SGL=window.SpeechGrammarList||window.webkitSpeechGrammarList;
+      if(!SGL) return null;
+      const codes={};
+      (atcTelephonyLoad()||[]).forEach(function(e){
+        if(e.code) codes[String(e.code).toLowerCase()]=1;
+        if(e.name){ const n=String(e.name).trim().toLowerCase().replace(/[^a-z0-9 ]/g,''); if(n) codes[n]=1; }
+      });
+      ((state&&state.fm&&state.fm.shapes)||[]).forEach(function(sh){
+        if(sh && sh.type==='fix'){ const n=String(sh.label||sh.name||'').trim().toLowerCase().replace(/[^a-z0-9]/g,''); if(n) codes[n]=1; }
+      });
+      ((state&&state.tracks)||[]).forEach(function(t){
+        const c=String(t.callsign||'').toUpperCase().replace(/[^A-Z]/g,'');
+        if(c) codes[c.toLowerCase()]=1;
+      });
+      const cs=Object.keys(codes).slice(0,80).join(' | ') || 'korean air | kal';
+      const digits='(zero | one | two | three | four | five | six | seven | eight | nine)';
+      const jsgf='#JSGF V1.0; grammar atc;'+
+        ' public <cmd> = [ <callsign> ] ( (turn | fly) (left | right) [heading] <hdg>'+
+        ' | (climb | descend) [and] [maintain | to] <alt>'+
+        ' | maintain <alt>'+
+        ' | (reduce | increase | slow | speed up | speed to) [speed] [to] <spd>'+
+        ' | cleared [ils] runway <rwy> approach'+
+        ' | [proceed] direct [to] <fix>'+
+        ' | hold [at | over <fix>] [as published]'+
+        ' | report (established [on [the] localizer] | localizer | final | base | downwind | field in sight | position)'+
+        ' | go around'+
+        ' | contact <fac> [on <freq>]'+
+        ' | squawk <sq>'+
+        ' | stand by )'+
+        ' | (turn | fly) (left | right) [heading] <hdg> ;'+
+        ' <callsign> = '+cs+' ;'+
+        ' <fix> = '+'alpha | bravo | charlie | delta | echo | foxtrot | golf | hotel | india | juliett | kilo | lima | mike | november | oscar | papa | quebec | romeo | sierra | tango | uniform | victor | whiskey | xray | yankee | zulu'.split(' ').join(' ')+' ;'+
+        ' <fac> = approach | departure | tower | ground | center | control | clearance | delivery | unicom | atis ;'+
+        ' <hdg> = '+digits+'+ ;'+
+        ' <alt> = '+digits+'+ (thousand | hundred)? ;'+
+        ' <spd> = '+digits+'+ ;'+
+        ' <rwy> = '+digits+'+ ;'+
+        ' <sq> = '+digits+'+ ;'+
+        ' <freq> = '+digits+'+ point '+digits+'+ ;';
+      const list=new SGL();
+      list.addFromString(jsgf, 1);
+      return list;
+    }catch(e){ return null; }
+  }
   function ensureRecognition(){
     if(rec) return rec;
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){ setPttStatus('이 브라우저는 음성 인식 미지원 - Chrome/Edge에서 열어주세요'); return null; }
     rec=new SR();
-    rec.lang='en-US'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
+    rec.lang='en-US'; rec.interimResults=true; rec.continuous=true; rec.maxAlternatives=5;
     rec.onresult=function(ev){
-      let interim='';
       for(let i=ev.resultIndex;i<ev.results.length;i++){
         const r=ev.results[i];
-        if(r.isFinal) finalText+=r[0].transcript;
-        else interim+=r[0].transcript;
+        if(r.isFinal){
+          const alts=[];
+          for(let k=0;k<r.length;k++){ const tr=r[k]&&r[k].transcript; if(tr&&String(tr).trim()) alts.push(String(tr).trim()); }
+          if(alts.length) finalSegments.push(alts);
+        }
       }
+      let interim='';
+      for(let i=0;i<ev.results.length;i++){ const r=ev.results[i]; if(!r.isFinal && r[0]) interim+=r[0].transcript; }
+      interimText=interim.trim();
+      if(finalSegments.length||interimText){ gotSpeech=true; resetSilenceTimer(); }
+      finalText=finalSegments.map(function(a){return a[0];}).join(' ').trim();
       const liveEl=document.getElementById('pttLive');
-      if(liveEl) liveEl.textContent=(finalText+' '+interim).trim()||'-';
+      if(liveEl) liveEl.textContent=(finalText+' '+interimText).trim()||'-';
     };
     rec.onend=function(){
       recActive=false; updatePttUi();
-      const txt=finalText.trim(); finalText='';
-      if(txt) processVoiceCommand(txt);
+      if(capActive && !finalized){
+        if(endTimer) clearTimeout(endTimer);
+        endTimer=setTimeout(function(){ endTimer=null; finalizeCapture(); }, 500);
+      }
     };
     rec.onerror=function(ev){
       recActive=false; updatePttUi();
-      if(ev.error==='not-allowed') setPttStatus('마이크 권한 차단 - https 또는 localhost 실행 후 권한 허용 필요');
-      else if(ev.error==='no-speech') setPttStatus('음성 없음 - 다시 PTT');
+      if(ev.error==='no-speech'||ev.error==='aborted'){ /* handled by onend / auto-stop */ }
+      else if(ev.error==='not-allowed'){
+        capActive=false; finalized=true; clearCaptureTimers();
+        setPttStatus('마이크 권한 차단 - https 또는 localhost 실행 후 권한 허용 필요');
+      }
+      else if(ev.error==='network') setPttStatus('인식 네트워크 오류 - 다시 PTT');
       else setPttStatus('인식 오류: '+ev.error);
     };
     return rec;
   }
   function startPTT(){
     const r=ensureRecognition(); if(!r) return;
-    if(recActive) return;
-    try{ finalText=''; r.start(); recActive=true; setPttStatus('TX - 지시를 영어로 말하세요'); updatePttUi(); }
-    catch(e){}
+    if(capActive) return;
+    resetCaptureState(); capActive=true; finalized=false;
+    if(endTimer){ clearTimeout(endTimer); endTimer=null; }
+    if(guardTimer){ clearTimeout(guardTimer); guardTimer=null; }
+    try{ const g=buildSpeechGrammar(); if(g) r.grammars=g; }catch(e){}
+    try{
+      r.start(); recActive=true;
+      setPttStatus('TX - 관제 표준 문형으로 말하세요 (최대 12초)');
+      updatePttUi();
+    }catch(e){
+      capActive=false; finalized=true; setPttStatus('인식 시작 실패 - 다시 PTT'); return;
+    }
+    clearCaptureTimers();
+    maxHoldTimer=setTimeout(function(){ if(capActive) stopPTT(true); }, 12000);
+    silenceTimer=setTimeout(function(){ if(capActive && !gotSpeech) stopPTT(true); }, 5000);
+    const liveEl=document.getElementById('pttLive'); if(liveEl) liveEl.textContent='-';
+    const parsedEl=document.getElementById('pttParsed'); if(parsedEl) parsedEl.textContent='-';
   }
-  function stopPTT(){
+  function stopPTT(auto){
+    if(!capActive) return;
     if(rec && recActive){ try{ rec.stop(); }catch(e){} }
+    clearCaptureTimers();
+    if(auto) setPttStatus('TX 자동 종료 - 인식 결과 처리 중');
+    if(guardTimer) clearTimeout(guardTimer);
+    guardTimer=setTimeout(function(){ guardTimer=null; finalizeCapture(); }, 1300);
   }
   function pilotSayAgain(){
     pushAtcInstruction('Say again.', {type:'readback', key:'sa-'+Date.now(), speak:'Say again'});
@@ -6436,29 +6900,101 @@ tick();
       pushAtcInstruction('Cleared RWY '+c.runwayNum+' approach, report established on the localizer, '+t.callsign, {type:'voice', silent:true, key:nk()});
       pushAtcInstruction('Cleared RWY '+c.runwayNum+' approach, will report established, '+t.callsign, {type:'readback', key:nk(), speak:'Cleared runway '+spokenDigits(c.runwayNum)+' approach, will report established, '+spokenCallsign(t.callsign)});
     }
+    if(cmds.direct){
+      const c=cmds.direct;
+      const shapes=((state&&state.fm&&state.fm.shapes)||[]);
+      const nm=String(c.fixName||'').toUpperCase();
+      const fx=shapes.find(function(sh){ return sh && sh.type==='fix' && String(sh.label||sh.name||'').trim().toUpperCase()===nm; });
+      if(fx){
+        t.directFix=fx; t.directFixName=fx.label||fx.name||nm; t.directFixQueue=[]; t._waypointQueue=[];
+        if(typeof renderWaypointQueue==='function') renderWaypointQueue();
+        pushAtcInstruction('Proceed direct '+t.directFixName+', '+t.callsign, {type:'voice', silent:true, key:nk()});
+        pushAtcInstruction('Direct '+t.directFixName+', '+t.callsign, {type:'readback', key:nk(), speak:'Proceeding direct '+t.directFixName+', '+spokenCallsign(t.callsign)});
+      }
+    }
+    if(cmds.hold){
+      const c=cmds.hold;
+      const txt='Hold'+(c.fixName?(' at '+c.fixName):'')+((c.asPublished||!c.fixName)?' as published':'');
+      pushAtcInstruction(txt+', '+t.callsign, {type:'voice', silent:true, key:nk()});
+      pushAtcInstruction(txt+', '+t.callsign, {type:'readback', key:nk(), speak:txt+', '+spokenCallsign(t.callsign)});
+    }
+    if(cmds.report){
+      const c=cmds.report;
+      pushAtcInstruction('Report '+c.what+', '+t.callsign, {type:'voice', silent:true, key:nk()});
+      pushAtcInstruction('Wilco, '+t.callsign, {type:'readback', key:nk(), speak:'Wilco, '+spokenCallsign(t.callsign)});
+    }
+    if(cmds.goaround){
+      if(t.locMode){
+        const gaHdg=normalizeDeg(state.runway.heading);
+        t.locMode=false; t.locPhase=''; t._locHdgOverrideUntil=0; t.gcaSequenceStage='';
+        t.targetHeading=gaHdg; t.targetAltitudeFt=4000; t.climbRateFpm=Math.max(t.climbRateFpm||0,1500);
+        if(wasSelected && dom.editHeading) dom.editHeading.value=Math.round(gaHdg);
+        if(wasSelected && dom.editAlt) dom.editAlt.value=4000;
+        pushAtcInstruction('Go around, climb 4000 ft, heading '+String(Math.round(gaHdg)).padStart(3,'0')+', '+t.callsign, {type:'voice', silent:true, key:nk()});
+        pushAtcInstruction('Going around, climbing 4000 ft, heading '+String(Math.round(gaHdg)).padStart(3,'0')+', '+t.callsign, {type:'readback', key:nk(), speak:'Going around, climbing four thousand, heading '+spokenHeading(gaHdg)+', '+spokenCallsign(t.callsign)});
+      } else {
+        pushAtcInstruction('Go around, '+t.callsign, {type:'voice', silent:true, key:nk()});
+        pushAtcInstruction('Going around, '+t.callsign, {type:'readback', key:nk(), speak:'Going around, '+spokenCallsign(t.callsign)});
+      }
+    }
+    if(cmds.contact){
+      const c=cmds.contact;
+      const txt='Contact '+c.facility+(c.freq?(' '+c.freq):'');
+      pushAtcInstruction(txt+', '+t.callsign, {type:'voice', silent:true, key:nk()});
+      pushAtcInstruction(txt+', '+t.callsign, {type:'readback', key:nk(), speak:txt+', '+spokenCallsign(t.callsign)});
+    }
+    if(cmds.squawk){
+      const c=cmds.squawk;
+      t.squawk=c.code;
+      pushAtcInstruction('Squawk '+c.code+', '+t.callsign, {type:'voice', silent:true, key:nk()});
+      pushAtcInstruction('Squawking '+c.code+', '+t.callsign, {type:'readback', key:nk(), speak:'Squawking '+spokenDigits(c.code)+', '+spokenCallsign(t.callsign)});
+    }
+    if(cmds.standby){
+      pushAtcInstruction('Stand by, '+t.callsign, {type:'voice', silent:true, key:nk()});
+      pushAtcInstruction('Standing by, '+t.callsign, {type:'readback', key:nk(), speak:'Standing by, '+spokenCallsign(t.callsign)});
+    }
     if(wasSelected) syncSelectedPanel();
     dom.statusLine.textContent=t.callsign+' - VOICE CMD APPLIED';
   }
-  function processVoiceCommand(raw){
+  function processVoiceCandidates(list){
     const tele=atcTelephonyLoad();
-    const norm=fnNormalizeTranscript(raw, tele);
+    const tracks=(state&&state.tracks)?state.tracks:[];
+    const alts=(list||[]).map(function(s){ return String(s||'').trim(); }).filter(Boolean).slice(0,25);
     const liveEl=document.getElementById('pttLive');
-    if(liveEl) liveEl.textContent=String(raw||'').trim()||'-';
-    const csMatches=[]; const re=/\b([a-z]{2,4})(\d{1,5})\b/g; let m;
-    while((m=re.exec(norm))) csMatches.push({code:m[1], digits:m[2], raw:m[0]});
-    let resolved=null;
-    for(const cm of csMatches){ const r=fnResolveTrack(cm.code+cm.digits, state.tracks||[]); if(r){ resolved=r; break; } }
-    const cmds=fnParseCommands(norm);
-    if(!cmds.length || (!resolved && csMatches.length)){
+    const parsedEl=document.getElementById('pttParsed');
+    let best=null; let reason='no_command';
+    alts.forEach(function(raw, idx){
+      const ev=fnEvaluateCandidate(raw, idx, tracks, tele);
+      if(ev.valid && (!best || ev.score>best.score)){ best=ev; reason='ok'; }
+      else if(!best && ev.reason) reason=ev.reason;
+    });
+    if(!best){
+      if(liveEl && alts.length) liveEl.textContent=alts[0];
+      if(parsedEl) parsedEl.textContent='명령 없음 (Say again)';
       pilotSayAgain();
       dom.statusLine.textContent='VOICE - NOT UNDERSTOOD';
-      return;
+      setPttStatus('표준 문형 불일치 - Say again');
+      return {ok:false, heard: alts[0]||'', reason: reason};
     }
-    const t=resolved?resolved.track:(typeof selectedTrack==='function'?selectedTrack():null);
-    if(!t){ pilotSayAgain(); dom.statusLine.textContent='VOICE - TRACK NOT FOUND'; return; }
-    const last={}; for(const c of cmds) last[c.type]=c;
+    const t=best.track ? best.track : (typeof selectedTrack==='function'?selectedTrack():null);
+    if(!t){
+      if(liveEl) liveEl.textContent=best.raw;
+      if(parsedEl) parsedEl.textContent='항적 없음 (Say again)';
+      pilotSayAgain();
+      dom.statusLine.textContent='VOICE - TRACK NOT FOUND';
+      setPttStatus('해당 항적 없음 - Say again');
+      return {ok:false, heard: best.raw, reason:'track_not_found'};
+    }
+    if(liveEl) liveEl.textContent=best.raw;
+    const summary=fnFormatCommand(t, best.cmds);
+    if(parsedEl) parsedEl.textContent=(summary?summary+' · ':'')+t.callsign;
+    const last={}; for(const c of best.cmds) last[c.type]=c;
     executeVoiceCommands(t,last);
-    if(typeof syncSelectedPanel==='function') syncSelectedPanel();
+    setPttStatus('TX 완료 · '+(alts.length>1?('후보 '+alts.length+'개 중 최적 선택'):'인식 완료')+(best.mode==='fuzzy'?' (보정 파싱)':''));
+    return {ok:true, heard: best.raw, track: t.callsign, callsign: t.callsign, commands: last, summary: summary, mode: best.mode, score: best.score, coverage: best.coverage};
+  }
+  function processVoiceCommand(raw){
+    return processVoiceCandidates([raw]);
   }
   function buildVoicePanel(){
     if(document.getElementById('voicePanel')) return;
@@ -6466,10 +7002,11 @@ tick();
     sec.className='panel'; sec.id='voicePanel';
     sec.innerHTML=[
       '<h3>VOICE PTT - CALLSIGN</h3>',
-      '<div class="hint">PTT: 스페이스바 또는 버튼을 누른 채 말하고 떼세요 (영어 인식). 지시 예: "Asiana one two three, descend and maintain three thousand" / "turn right heading two two zero" / "reduce speed to two five zero" / "cleared runway two zero approach"</div>',
+      '<div class="hint">PTT: 스페이스바 또는 버튼을 누른 채 말하고 떼세요 (영어 인식, 누르는 동안 계속 청취). ICAO 표준 관제 문형만 실행하고 나머지는 Say again: "turn left/right heading NNN" / "fly heading NNN" / "climb|descend and maintain NNNN" / "maintain NNNN" / "reduce|increase speed to NNN" / "cleared [ils] runway NN approach" / "direct FIX" / "hold at FIX" / "report established" / "go around" / "contact tower 118.1" / "squawk NNNN" / "stand by" (+ callsign)</div>',
       '<div class="actions"><button id="pttBtn" class="secondary" type="button">HOLD TO TALK (SPACE)</button></div>',
       '<div class="hint" id="pttStatus" style="margin-top:6px;">마이크 대기</div>',
       '<div class="stat"><span>인식 문장</span><span id="pttLive" style="text-align:right;">-</span></div>',
+      '<div class="stat"><span>이해된 명령</span><span id="pttParsed" style="text-align:right;">-</span></div>',
       '<div style="margin-top:8px;">',
       '  <div style="font-size:11px;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;">CALLSIGN 발음표 (TTS/음성인식 공용)</div>',
       '  <div id="csRows" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto;"></div>',
@@ -6532,7 +7069,7 @@ tick();
   }
   buildVoicePanel();
   renderCsTable();
-  window.__voiceAtc={ processVoiceCommand:processVoiceCommand, fnNormalizeTranscript:fnNormalizeTranscript, fnParseCommands:fnParseCommands, fnResolveTrack:fnResolveTrack, fnLev:fnLev, atcTelephonyLoad:atcTelephonyLoad, refreshCsTable:renderCsTable };
+  window.__voiceAtc={ processVoiceCommand:processVoiceCommand, processVoiceCandidates:processVoiceCandidates, fnNormalizeTranscript:fnNormalizeTranscript, fnParseCommands:fnParseCommands, fnParseCommandsFuzzy:fnParseCommandsFuzzy, fnResolveTrack:fnResolveTrack, fnLev:fnLev, fnEvaluateCandidate:fnEvaluateCandidate, fnValidCommand:fnValidCommand, fnFormatCommand:fnFormatCommand, atcTelephonyLoad:atcTelephonyLoad, refreshCsTable:renderCsTable };
 })();
 /*__VOICE_MODULE_FILE_END__*/
 </script>
