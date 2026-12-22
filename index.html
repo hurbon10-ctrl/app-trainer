@@ -6859,6 +6859,38 @@ tick();
     if(guardTimer) clearTimeout(guardTimer);
     guardTimer=setTimeout(function(){ guardTimer=null; finalizeCapture(); }, 1300);
   }
+  async function runMicDiag(){
+    const out=document.getElementById('pttDiagOut'); if(!out) return;
+    const lines=[]; const push=function(t){ lines.push(t); out.textContent=lines.join('\n'); };
+    out.style.display='block';
+    push('주소: '+location.origin+location.pathname);
+    push('보안 연결: '+(window.isSecureContext?'예':'아니오 — https 아님'));
+    push('창 안에 끼워짐(iframe): '+(window.self!==window.top?'예 — 마이크 차단됨':'아니오'));
+    push('브라우저: '+navigator.userAgent);
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    push('음성인식 API: '+(SR?'지원':'미지원 (Chrome/Edge 필요)'));
+    push('마이크 API: '+((navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)?'있음':'없음'));
+    if(navigator.permissions&&navigator.permissions.query){
+      try{ const st=await navigator.permissions.query({name:'microphone'}); push('권한 상태: '+st.state); }
+      catch(e){ push('권한 상태: 조회 불가 ('+e.name+')'); }
+    }
+    try{
+      const ds=await navigator.mediaDevices.enumerateDevices();
+      const ins=ds.filter(function(d){ return d.kind==='audioinput'; });
+      push('입력 장치 수: '+ins.length+(ins.length?(' — '+ins.map(function(d){ return d.label||'(이름 숨김)'; }).join(', ')):''));
+    }catch(e){ push('장치 조회 실패: '+e.name); }
+    try{
+      const st=await navigator.mediaDevices.getUserMedia({audio:true});
+      st.getTracks().forEach(function(t){ t.stop(); });
+      push('마이크 실제 열기: 성공');
+    }catch(e){
+      push('마이크 실제 열기: 실패 — '+e.name+' '+(e.message||''));
+      if(e.name==='NotAllowedError') push('→ 브라우저 또는 윈도우에서 마이크가 막혀 있음');
+      if(e.name==='NotFoundError') push('→ 마이크 장치를 못 찾음 (연결/기본 장치 설정)');
+      if(e.name==='NotReadableError') push('→ 다른 프로그램이 마이크를 쓰는 중');
+      if(e.name==='SecurityError') push('→ 보안 연결이 아니라서 막힘');
+    }
+  }
   function pilotSayAgain(){
     pushAtcInstruction('Say again.', {type:'readback', key:'sa-'+Date.now(), speak:'Say again'});
   }
@@ -7007,6 +7039,8 @@ tick();
       '<div class="hint" id="pttStatus" style="margin-top:6px;">마이크 대기</div>',
       '<div class="stat"><span>인식 문장</span><span id="pttLive" style="text-align:right;">-</span></div>',
       '<div class="stat"><span>이해된 명령</span><span id="pttParsed" style="text-align:right;">-</span></div>',
+      '<div class="actions"><button id="pttDiagBtn" class="secondary" type="button">마이크 점검</button></div>',
+      '<div id="pttDiagOut" style="display:none;white-space:pre-wrap;font-family:monospace;font-size:11px;line-height:1.6;color:var(--muted);border:1px solid rgba(150,219,255,.16);border-radius:8px;padding:8px;margin-top:6px;"></div>',
       '<div style="margin-top:8px;">',
       '  <div style="font-size:11px;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;">CALLSIGN 발음표 (TTS/음성인식 공용)</div>',
       '  <div id="csRows" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto;"></div>',
@@ -7035,6 +7069,8 @@ tick();
       if(!e.repeat) startPTT();
     });
     document.addEventListener('keyup', function(e){ if(e.code==='Space') stopPTT(); });
+    const diagBtn=document.getElementById('pttDiagBtn');
+    if(diagBtn) diagBtn.addEventListener('click', runMicDiag);
     document.getElementById('csAddBtn').addEventListener('click', function(){
       const codeEl=document.getElementById('csNewCode'), nameEl=document.getElementById('csNewName');
       const code=(codeEl.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
