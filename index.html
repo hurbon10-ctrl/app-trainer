@@ -143,6 +143,9 @@
   button.danger{background:linear-gradient(180deg,rgba(114,27,43,.95),rgba(80,16,30,.95))}
   .actions{display:flex;gap:8px;margin-top:10px}.actions>*{flex:1}
   .stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(150,219,255,.10);font-size:12px}.stat:last-child{border-bottom:0}.stat span:last-child{color:var(--green2);font-weight:700}
+  .pattern-fix{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(150,219,255,.10)}
+  .pattern-fix button{white-space:nowrap}
+  .pattern-fix .pattern-nudge>*{flex:1;padding:8px 2px;font-size:11px}
   .hint{color:var(--muted);font-size:12px;line-height:1.55}
   .legend{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-bottom:8px}.swatch{width:18px;height:3px;border-radius:3px}.dot{width:10px;height:10px;border-radius:999px}
   .context-card{position:fixed;z-index:60;width:290px;max-height:min(82vh, calc(100dvh - 16px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid rgba(150,219,255,.18);background:rgba(6,12,16,.98);padding:12px;display:none;box-shadow:0 18px 50px rgba(0,0,0,.45)}
@@ -885,7 +888,23 @@ const ADMIN_NOTICES = [
           <button id="loadPatternBtn">Load pattern</button>
           <button id="deletePatternBtn" class="danger">Delete</button>
         </div>
-        <div class="hint">Patterns are saved in browser storage. A saved pattern keeps leg order, coordinates, course values, and the runway heading active when saved.</div>
+        <div class="pattern-fix">
+          <div class="stat"><span>패턴 위치/크기 보정</span><span id="patternFixState">-</span></div>
+          <div class="actions pattern-nudge">
+            <button id="patternNudgeUp" class="secondary" title="위로 0.1 NM">▲ 위</button>
+            <button id="patternNudgeLeft" class="secondary" title="왼쪽으로 0.1 NM">◀ 좌</button>
+            <button id="patternNudgeRight" class="secondary" title="오른쪽으로 0.1 NM">▶ 우</button>
+            <button id="patternNudgeDown" class="secondary" title="아래로 0.1 NM">▼ 아래</button>
+          </div>
+          <div class="actions">
+            <button id="patternScaleDown" class="secondary" title="5% 축소">크기 −</button>
+            <button id="patternScaleUp" class="secondary" title="5% 확대">크기 +</button>
+          </div>
+          <div class="actions">
+            <button id="patternFixSaveBtn">이 위치로 저장</button>
+          </div>
+        </div>
+        <div class="hint">Patterns are saved in browser storage. A saved pattern keeps leg order, coordinates, course values, and the runway heading active when saved. 패턴은 활주로 기준 NM 오프셋으로 저장되어 창 크기·브라우저 줌·해상도가 바뀌어도 위치/크기가 유지됩니다. 예전(px) 형식으로 저장된 패턴은 불러온 뒤 위 보정 버튼으로 맞추고 <span class="mono">이 위치로 저장</span>을 누르면 새 형식으로 다시 저장됩니다.</div>
       </section>
 
       <section class="panel">
@@ -2448,6 +2467,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 function updateCounts(){
   dom.trackCount.textContent = String(state.tracks.length);
   dom.legCount.textContent = String(state.legs.length);
+  if(typeof updatePatternFixUI === 'function') updatePatternFixUI();
 }
 
 function updateMakerUI(){
@@ -2493,26 +2513,124 @@ function seedScenario(){
 
 function libraryLoad(){ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch{return {}} }
 function librarySave(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+// ── 저장 패턴 좌표계 (해상도 독립) ─────────────────────────────────────────
+// 레그를 화면 px로 저장하면 창 크기·브라우저 줌·해상도 변경 시 pxPerNm/중심이
+// 달라져 활주로·링에서 어긋난다. 그래서 활주로 위치 기준 NM 오프셋으로 저장한다.
+const PATTERN_COORD_REF = 'runway_nm_v1';
+function patternPointToNm(x, y){
+  return { dxNm: pxToNm(x - state.runway.x), dyNm: pxToNm(y - state.runway.y) };
+}
+function patternPointFromNm(dxNm, dyNm){
+  return { x: state.runway.x + nmToPx(dxNm), y: state.runway.y + nmToPx(dyNm) };
+}
+function legToNm(leg){
+  const s = patternPointToNm(leg.start.x, leg.start.y);
+  const e = patternPointToNm(leg.end.x, leg.end.y);
+  return { id: leg.id, course: leg.course, startDxNm:s.dxNm, startDyNm:s.dyNm, endDxNm:e.dxNm, endDyNm:e.dyNm };
+}
+function legFromNm(o){
+  return {
+    id: o.id || `L${Date.now()}${Math.random().toString(16).slice(2,6)}`,
+    course: o.course,
+    start: patternPointFromNm(o.startDxNm, o.startDyNm),
+    end: patternPointFromNm(o.endDxNm, o.endDyNm)
+  };
+}
+function legsToNm(){ return (state.legs||[]).map(legToNm); }
+function legsFromNm(list){ return (list||[]).filter(o=>o && Number.isFinite(o.startDxNm) && Number.isFinite(o.endDxNm)).map(legFromNm); }
+function patternEntryIsNm(entry){
+  if(!entry) return false;
+  if(entry.coordRef === PATTERN_COORD_REF) return true;
+  const legs = entry.legs || [];
+  return legs.length > 0 && legs.every(l=>l && Number.isFinite(l.startDxNm) && Number.isFinite(l.endDxNm));
+}
+function updatePatternFixUI(){
+  const el = document.getElementById('patternFixState');
+  if(!el) return;
+  const n = (state.legs||[]).length;
+  if(!n){ el.textContent = '-'; return; }
+  if(state.patternLegacy) el.textContent = 'LEGACY PX · 보정 필요';
+  else if(state.patternRef) el.textContent = 'NM 기준 OK';
+  else el.textContent = 'NM 기준 (저장 전)';
+}
 function refreshSavedPatternList(){
   const lib = libraryLoad();
   const names = Object.keys(lib).sort();
-  dom.savedPatterns.innerHTML = names.length ? names.map(n=>`<option value="${n}">${n}</option>`).join('') : '<option value="">No saved patterns</option>';
+  dom.savedPatterns.innerHTML = names.length
+    ? names.map(n=>`<option value="${n}">${n}${patternEntryIsNm(lib[n])?'':' · px(legacy)'}</option>`).join('')
+    : '<option value="">No saved patterns</option>';
 }
 
 function saveCurrentPattern(){
   const name = (dom.patternName.value||'RWY20_APP').trim();
   if(!name){ dom.statusLine.textContent='Pattern name required'; return; }
   const lib = libraryLoad();
-  lib[name] = { savedAt: new Date().toISOString(), runwayHeading: state.runway.heading, legs: state.legs };
-  librarySave(lib); refreshSavedPatternList(); dom.savedPatterns.value = name; dom.statusLine.textContent = `PATTERN SAVED · ${name}`;
+  const rect = canvas.getBoundingClientRect();
+  lib[name] = {
+    savedAt: new Date().toISOString(),
+    coordRef: PATTERN_COORD_REF,
+    runwayHeading: state.runway.heading,
+    legs: legsToNm(),
+    view: { pxPerNm: Number(state.pxPerNm.toFixed(4)), w: Math.round(rect.width), h: Math.round(rect.height) }
+  };
+  librarySave(lib); refreshSavedPatternList(); dom.savedPatterns.value = name;
+  state.patternLegacy = false; state.patternRef = name; updatePatternFixUI();
+  dom.statusLine.textContent = `PATTERN SAVED · ${name} (RWY-NM)`;
 }
 
 function loadSelectedPattern(){
   const name = dom.savedPatterns.value; const lib = libraryLoad();
   if(!name || !lib[name]){ dom.statusLine.textContent='No saved pattern selected'; return; }
-  state.legs = (lib[name].legs || []).map(leg => ({...leg}));
-  if(Number.isFinite(lib[name].runwayHeading)){ state.runway.heading = normalizeDeg(lib[name].runwayHeading); }
-  dom.patternName.value = name; updateRunwayUI(); updateWindStats(); updateCounts(); dom.statusLine.textContent = `PATTERN LOADED · ${name}`;
+  const entry = lib[name];
+  const isNm = patternEntryIsNm(entry);
+  if(isNm){
+    // 활주로 기준 NM → 현재 화면 px 재구성
+    state.legs = legsFromNm(entry.legs || []);
+    state.patternLegacy = false; state.patternRef = name;
+  }else{
+    // legacy(절대 px) 포맷: 저장 당시 화면 기준 좌표를 그대로 살린다(이동 없음).
+    // 창 크기가 달라졌다면 보정 컨트롤로 맞춘 뒤 다시 저장하면 NM 형식이 된다.
+    state.legs = (entry.legs || [])
+      .filter(leg => leg && leg.start && leg.end && Number.isFinite(leg.start.x) && Number.isFinite(leg.end.x))
+      .map(leg => ({ id: leg.id || `L${Date.now()}${Math.random().toString(16).slice(2,6)}`, course: leg.course, start:{...leg.start}, end:{...leg.end}, _legacyPx:true }));
+    state.patternLegacy = true; state.patternRef = null;
+  }
+  if(Number.isFinite(entry.runwayHeading)){ state.runway.heading = normalizeDeg(entry.runwayHeading); }
+  dom.patternName.value = name; updateRunwayUI(); updateWindStats(); updateCounts(); updatePatternFixUI();
+  dom.statusLine.textContent = isNm
+    ? `PATTERN LOADED · ${name} (RWY-NM)`
+    : `PATTERN LOADED · ${name} · LEGACY PX — 보정 후 "이 위치로 저장"`;
+}
+
+// ── 레거시 패턴 위치/크기 보정 (현재 화면 px 상태에서 직접 조정) ──
+function patternNudge(dxNm, dyNm){
+  if(!state.legs.length){ dom.statusLine.textContent='보정할 패턴 없음'; return; }
+  const dx = nmToPx(dxNm), dy = nmToPx(dyNm);
+  for(const leg of state.legs){
+    leg.start.x+=dx; leg.start.y+=dy; leg.end.x+=dx; leg.end.y+=dy;
+  }
+  updatePatternFixUI();
+  dom.statusLine.textContent = `PATTERN SHIFT · ${dxNm.toFixed(2)} / ${dyNm.toFixed(2)} NM`;
+}
+function patternScale(factor){
+  if(!state.legs.length){ dom.statusLine.textContent='보정할 패턴 없음'; return; }
+  let cx=0, cy=0, n=0;
+  for(const leg of state.legs){ cx+=leg.start.x+leg.end.x; cy+=leg.start.y+leg.end.y; n+=2; }
+  cx/=n; cy/=n;
+  for(const leg of state.legs){
+    leg.start = { x: cx+(leg.start.x-cx)*factor, y: cy+(leg.start.y-cy)*factor };
+    leg.end = { x: cx+(leg.end.x-cx)*factor, y: cy+(leg.end.y-cy)*factor };
+  }
+  updatePatternFixUI();
+  dom.statusLine.textContent = `PATTERN SCALE ×${factor.toFixed(2)}`;
+}
+function resavePatternAtCurrentView(){
+  const name = (dom.savedPatterns.value || dom.patternName.value || '').trim();
+  if(!name || !state.legs.length){ dom.statusLine.textContent='저장할 패턴 없음'; return; }
+  dom.patternName.value = name;
+  saveCurrentPattern();
+  dom.statusLine.textContent = `PATTERN RE-SAVED · ${name} (RWY-NM)`;
 }
 
 function deleteSelectedPattern(){
@@ -3513,6 +3631,13 @@ document.getElementById('clearLegsBtn').addEventListener('click', ()=>{ state.le
 document.getElementById('savePatternBtn').addEventListener('click', saveCurrentPattern);
 document.getElementById('loadPatternBtn').addEventListener('click', loadSelectedPattern);
 document.getElementById('deletePatternBtn').addEventListener('click', deleteSelectedPattern);
+document.getElementById('patternNudgeUp').addEventListener('click', ()=>patternNudge(0,-0.1));
+document.getElementById('patternNudgeDown').addEventListener('click', ()=>patternNudge(0,0.1));
+document.getElementById('patternNudgeLeft').addEventListener('click', ()=>patternNudge(-0.1,0));
+document.getElementById('patternNudgeRight').addEventListener('click', ()=>patternNudge(0.1,0));
+document.getElementById('patternScaleDown').addEventListener('click', ()=>patternScale(1/1.05));
+document.getElementById('patternScaleUp').addEventListener('click', ()=>patternScale(1.05));
+document.getElementById('patternFixSaveBtn').addEventListener('click', resavePatternAtCurrentView);
 document.getElementById('applyRunwayBtn').addEventListener('click', ()=>{
   state.runway.heading = normalizeDeg(Number(dom.runwayHeading.value) || state.runway.heading);
   state.sweepPeriod = clamp(Number(dom.scanPeriod.value) || state.sweepPeriod, 1, 12);
@@ -4047,16 +4172,45 @@ document.getElementById('resetBtn').addEventListener('click', ()=>{
 
 window.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ if(state.blindArea && state.blindArea.drawing){ blindAreaCancel(); } state.maker.start=null; state.fm.start=null; updateMakerUI(); updateFmUI(); hideContextCard(); if(pm && pm.insertMode){ pm.step=0; pm.pendingPts=[]; pmSetStatus('취소됨. 다시 시작하세요.'); } dom.statusLine.textContent='CANCELLED'; } });
 window.addEventListener('resize', ()=>{
+  // 1) 리사이즈 전 좌표를 NM 기준으로 스냅샷 (pxPerNm/중심은 resizeCanvas에서 바뀐다)
   const fmSnapshot = (state.fm.shapes || []).map(s => shapeToNm(s));
+  const legSnapshot = legsToNm();
+  const relNm = (x,y)=>({dx: pxToNm(x-state.center.x), dy: pxToNm(y-state.center.y)});
+  const trackSnap = state.tracks.map(t=>({
+    id: t.id,
+    pos: relNm(t.x,t.y), plot: relNm(t.plotX,t.plotY),
+    echoes: (t.echoes||[]).map(e=>({e, nm: relNm(e.x,e.y)})),
+    trail: (t.trail||[]).map(p=>({p, nm: relNm(p.x,p.y)})),
+    directFix: (t.directFix && Number.isFinite(t.directFix.x)) ? {v:t.directFix, nm:relNm(t.directFix.x,t.directFix.y)} : null,
+    directFixQueue: (t.directFixQueue||[]).map(f=>({f, nm: Number.isFinite(f.x)&&Number.isFinite(f.y) ? relNm(f.x,f.y) : null})),
+    waypoints: (t._waypointQueue||[]).map(f=>({f, nm: Number.isFinite(f.x)&&Number.isFinite(f.y) ? relNm(f.x,f.y) : null}))
+  }));
+  const makerStartNm = state.maker.start ? patternPointToNm(state.maker.start.x, state.maker.start.y) : null;
+  const makerMouseNm = state.maker.mouse ? patternPointToNm(state.maker.mouse.x, state.maker.mouse.y) : null;
+
   const oldCenter = {...state.center}; resizeCanvas(); const dx = state.center.x-oldCenter.x, dy = state.center.y-oldCenter.y;
-  for(const leg of state.legs){ leg.start.x+=dx; leg.start.y+=dy; leg.end.x+=dx; leg.end.y+=dy; }
-  for(const t of state.tracks){ t.x+=dx; t.y+=dy; t.plotX+=dx; t.plotY+=dy; t.echoes = t.echoes.map(e=>({x:e.x+dx,y:e.y+dy,alpha:e.alpha})); }
-  if(state.maker.start){ state.maker.start.x+=dx; state.maker.start.y+=dy; }
-  if(state.maker.mouse){ state.maker.mouse.x+=dx; state.maker.mouse.y+=dy; }
+  const fromRelNm = (o)=>({x: state.center.x + nmToPx(o.dx), y: state.center.y + nmToPx(o.dy)});
+
+  // 2) 패턴 레그: 활주로 기준 NM 오프셋으로 재구성 → 창 크기/줌/해상도가 바뀌어도 같은 NM 위치·크기 유지
+  state.legs = legsFromNm(legSnapshot);
+  if(state.maker.start && makerStartNm) state.maker.start = patternPointFromNm(makerStartNm.dxNm, makerStartNm.dyNm);
+  if(state.maker.mouse && makerMouseNm) state.maker.mouse = patternPointFromNm(makerMouseNm.dxNm, makerMouseNm.dyNm);
+
+  // 3) 트랙: 레이더 중심 기준 NM 위치/크기 유지 (에코·트레일·직행 픽스 포함)
+  for(const t of state.tracks){
+    const s = trackSnap.find(x=>x.id===t.id); if(!s) continue;
+    const p = fromRelNm(s.pos); t.x = p.x; t.y = p.y;
+    const q = fromRelNm(s.plot); t.plotX = q.x; t.plotY = q.y;
+    t.echoes = s.echoes.map(({e,nm})=>({...e, ...fromRelNm(nm)}));
+    if(s.trail.length) t.trail = s.trail.map(({p:pt,nm})=>({...pt, ...fromRelNm(nm)}));
+    if(s.directFix){ const v = fromRelNm(s.directFix.nm); t.directFix = {...s.directFix.v, x:v.x, y:v.y}; }
+    if(s.directFixQueue.length) t.directFixQueue = s.directFixQueue.map(({f,nm})=> nm ? {...f, ...fromRelNm(nm)} : f);
+    if(s.waypoints.length) t._waypointQueue = s.waypoints.map(({f,nm})=> nm ? {...f, ...fromRelNm(nm)} : f);
+  }
   // FM shapes: runway-relative NM 좌표로 재계산하여 해상도/크기 변경에도 동일 위치 유지
   state.fm.shapes = fmSnapshot.map(s => shapeFromNm(s));
   if(typeof pmShiftOnResize==="function") pmShiftOnResize(dx,dy);
-  syncSelectedPanel(); updateCounts(); updateWindStats(); updateZoomUI();
+  syncSelectedPanel(); updateCounts(); updateWindStats(); updateZoomUI(); updatePatternFixUI();
 });
 
 const SCENARIO_KEY = 'atc_scenario_library_v1';
