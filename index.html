@@ -143,9 +143,6 @@
   button.danger{background:linear-gradient(180deg,rgba(114,27,43,.95),rgba(80,16,30,.95))}
   .actions{display:flex;gap:8px;margin-top:10px}.actions>*{flex:1}
   .stat{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(150,219,255,.10);font-size:12px}.stat:last-child{border-bottom:0}.stat span:last-child{color:var(--green2);font-weight:700}
-  .pattern-fix{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(150,219,255,.10)}
-  .pattern-fix button{white-space:nowrap}
-  .pattern-fix .pattern-nudge>*{flex:1;padding:8px 2px;font-size:11px}
   .hint{color:var(--muted);font-size:12px;line-height:1.55}
   .legend{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-bottom:8px}.swatch{width:18px;height:3px;border-radius:3px}.dot{width:10px;height:10px;border-radius:999px}
   .context-card{position:fixed;z-index:60;width:290px;max-height:min(82vh, calc(100dvh - 16px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid rgba(150,219,255,.18);background:rgba(6,12,16,.98);padding:12px;display:none;box-shadow:0 18px 50px rgba(0,0,0,.45)}
@@ -888,23 +885,7 @@ const ADMIN_NOTICES = [
           <button id="loadPatternBtn">Load pattern</button>
           <button id="deletePatternBtn" class="danger">Delete</button>
         </div>
-        <div class="pattern-fix">
-          <div class="stat"><span>패턴 위치/크기 보정</span><span id="patternFixState">-</span></div>
-          <div class="actions pattern-nudge">
-            <button id="patternNudgeUp" class="secondary" title="위로 0.1 NM">▲ 위</button>
-            <button id="patternNudgeLeft" class="secondary" title="왼쪽으로 0.1 NM">◀ 좌</button>
-            <button id="patternNudgeRight" class="secondary" title="오른쪽으로 0.1 NM">▶ 우</button>
-            <button id="patternNudgeDown" class="secondary" title="아래로 0.1 NM">▼ 아래</button>
-          </div>
-          <div class="actions">
-            <button id="patternScaleDown" class="secondary" title="5% 축소">크기 −</button>
-            <button id="patternScaleUp" class="secondary" title="5% 확대">크기 +</button>
-          </div>
-          <div class="actions">
-            <button id="patternFixSaveBtn">이 위치로 저장</button>
-          </div>
-        </div>
-        <div class="hint">Patterns are saved in browser storage. A saved pattern keeps leg order, coordinates, course values, and the runway heading active when saved. 패턴은 활주로 기준 NM 오프셋으로 저장되어 창 크기·브라우저 줌·해상도가 바뀌어도 위치/크기가 유지됩니다. 예전(px) 형식으로 저장된 패턴은 불러온 뒤 위 보정 버튼으로 맞추고 <span class="mono">이 위치로 저장</span>을 누르면 새 형식으로 다시 저장됩니다.</div>
+        <div class="hint">Patterns are saved in browser storage. A saved pattern keeps leg order, coordinates, course values, and the runway heading active when saved.</div>
       </section>
 
       <section class="panel">
@@ -1366,42 +1347,6 @@ const ADMIN_NOTICES = [
       </div>
     </div>
 
-    <div class="pm-section">
-      <h4>BLIND AREA (PSR 음영)</h4>
-      <div style="display:flex;align-items:center;gap:7px;">
-        <input id="baEnabled" type="checkbox" style="width:auto;margin:0;accent-color:#ffd974;">
-        <label for="baEnabled" style="font-size:11px;color:rgba(255,217,116,.75);margin:0;">기능 사용 — 영역 안 저고도 항적의 PSR 흐려짐 시현</label>
-      </div>
-      <div class="pm-tool-row">
-        <button id="baDrawBtn" class="pm-tool-btn">✎ BLIND AREA 그리기</button>
-      </div>
-      <div class="pm-tool-row">
-        <button id="baFinishBtn" class="pm-tool-btn">✔ 완료</button>
-        <button id="baCancelBtn" class="pm-tool-btn warning">✕ 취소</button>
-        <button id="baClearBtn" class="pm-tool-btn danger">🗑 삭제</button>
-      </div>
-      <div class="grid2" style="gap:6px;">
-        <div>
-          <label for="baAltMin" style="font-size:10px;color:rgba(255,217,116,.6);">하한 고도 (ft)</label>
-          <input id="baAltMin" type="number" min="0" max="45000" step="100" value="0" style="font-size:12px;padding:7px 9px;">
-        </div>
-        <div>
-          <label for="baAltMax" style="font-size:10px;color:rgba(255,217,116,.6);">상한 고도 (ft)</label>
-          <input id="baAltMax" type="number" min="0" max="45000" step="100" value="3000" style="font-size:12px;padding:7px 9px;">
-        </div>
-      </div>
-      <div>
-        <label style="font-size:10px;color:rgba(255,217,116,.6);">시현 방식 (1차 항적 PSR 전용)</label>
-        <div class="pm-tool-row" id="baModeRow" style="margin-top:4px;">
-          <button class="pm-tool-btn ba-mode-btn" data-ba-mode="instant" style="font-size:10px;line-height:1.25;padding:6px 3px;" title="영역에 들어오는 순간 PSR echo가 즉시 사라집니다">① 즉시 안 보임</button>
-          <button class="pm-tool-btn ba-mode-btn" data-ba-mode="faint" style="font-size:10px;line-height:1.25;padding:6px 3px;" title="PSR echo가 흐릿한 상태로 계속 남습니다 (alpha 0.25)">② 흐릿하게 유지</button>
-          <button class="pm-tool-btn ba-mode-btn" data-ba-mode="fade" style="font-size:10px;line-height:1.25;padding:6px 3px;" title="PSR echo가 흐려지면서 불규칙하게 작아지다 사라집니다 (~2.5초)">③ 흐릿해지다 사라짐</button>
-        </div>
-      </div>
-      <div id="baVertexCount" style="font-size:11px;color:rgba(255,217,116,.55);">꼭짓점 0개</div>
-      <div id="baStatus" style="font-size:11px;color:rgba(255,217,116,.6);min-height:16px;">영역 없음 · 그리기로 한 면을 그리세요</div>
-    </div>
-
   </div>
 </div>
 
@@ -1542,7 +1487,6 @@ const state = {
   contextMode:'spawn',
   pan:{active:false,lastScreen:null,lmbDown:false,lmbStart:null,lmbDragging:false},
   dropped:[],
-  blindArea:{ enabled:false, drawing:false, points:[], backup:null, altMinFt:0, altMaxFt:3000, mode:'fade' },
   fm:{
     enabled:false,
     tool:'line',
@@ -2467,7 +2411,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 function updateCounts(){
   dom.trackCount.textContent = String(state.tracks.length);
   dom.legCount.textContent = String(state.legs.length);
-  if(typeof updatePatternFixUI === 'function') updatePatternFixUI();
 }
 
 function updateMakerUI(){
@@ -2513,124 +2456,26 @@ function seedScenario(){
 
 function libraryLoad(){ try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch{return {}} }
 function librarySave(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-
-// ── 저장 패턴 좌표계 (해상도 독립) ─────────────────────────────────────────
-// 레그를 화면 px로 저장하면 창 크기·브라우저 줌·해상도 변경 시 pxPerNm/중심이
-// 달라져 활주로·링에서 어긋난다. 그래서 활주로 위치 기준 NM 오프셋으로 저장한다.
-const PATTERN_COORD_REF = 'runway_nm_v1';
-function patternPointToNm(x, y){
-  return { dxNm: pxToNm(x - state.runway.x), dyNm: pxToNm(y - state.runway.y) };
-}
-function patternPointFromNm(dxNm, dyNm){
-  return { x: state.runway.x + nmToPx(dxNm), y: state.runway.y + nmToPx(dyNm) };
-}
-function legToNm(leg){
-  const s = patternPointToNm(leg.start.x, leg.start.y);
-  const e = patternPointToNm(leg.end.x, leg.end.y);
-  return { id: leg.id, course: leg.course, startDxNm:s.dxNm, startDyNm:s.dyNm, endDxNm:e.dxNm, endDyNm:e.dyNm };
-}
-function legFromNm(o){
-  return {
-    id: o.id || `L${Date.now()}${Math.random().toString(16).slice(2,6)}`,
-    course: o.course,
-    start: patternPointFromNm(o.startDxNm, o.startDyNm),
-    end: patternPointFromNm(o.endDxNm, o.endDyNm)
-  };
-}
-function legsToNm(){ return (state.legs||[]).map(legToNm); }
-function legsFromNm(list){ return (list||[]).filter(o=>o && Number.isFinite(o.startDxNm) && Number.isFinite(o.endDxNm)).map(legFromNm); }
-function patternEntryIsNm(entry){
-  if(!entry) return false;
-  if(entry.coordRef === PATTERN_COORD_REF) return true;
-  const legs = entry.legs || [];
-  return legs.length > 0 && legs.every(l=>l && Number.isFinite(l.startDxNm) && Number.isFinite(l.endDxNm));
-}
-function updatePatternFixUI(){
-  const el = document.getElementById('patternFixState');
-  if(!el) return;
-  const n = (state.legs||[]).length;
-  if(!n){ el.textContent = '-'; return; }
-  if(state.patternLegacy) el.textContent = 'LEGACY PX · 보정 필요';
-  else if(state.patternRef) el.textContent = 'NM 기준 OK';
-  else el.textContent = 'NM 기준 (저장 전)';
-}
 function refreshSavedPatternList(){
   const lib = libraryLoad();
   const names = Object.keys(lib).sort();
-  dom.savedPatterns.innerHTML = names.length
-    ? names.map(n=>`<option value="${n}">${n}${patternEntryIsNm(lib[n])?'':' · px(legacy)'}</option>`).join('')
-    : '<option value="">No saved patterns</option>';
+  dom.savedPatterns.innerHTML = names.length ? names.map(n=>`<option value="${n}">${n}</option>`).join('') : '<option value="">No saved patterns</option>';
 }
 
 function saveCurrentPattern(){
   const name = (dom.patternName.value||'RWY20_APP').trim();
   if(!name){ dom.statusLine.textContent='Pattern name required'; return; }
   const lib = libraryLoad();
-  const rect = canvas.getBoundingClientRect();
-  lib[name] = {
-    savedAt: new Date().toISOString(),
-    coordRef: PATTERN_COORD_REF,
-    runwayHeading: state.runway.heading,
-    legs: legsToNm(),
-    view: { pxPerNm: Number(state.pxPerNm.toFixed(4)), w: Math.round(rect.width), h: Math.round(rect.height) }
-  };
-  librarySave(lib); refreshSavedPatternList(); dom.savedPatterns.value = name;
-  state.patternLegacy = false; state.patternRef = name; updatePatternFixUI();
-  dom.statusLine.textContent = `PATTERN SAVED · ${name} (RWY-NM)`;
+  lib[name] = { savedAt: new Date().toISOString(), runwayHeading: state.runway.heading, legs: state.legs };
+  librarySave(lib); refreshSavedPatternList(); dom.savedPatterns.value = name; dom.statusLine.textContent = `PATTERN SAVED · ${name}`;
 }
 
 function loadSelectedPattern(){
   const name = dom.savedPatterns.value; const lib = libraryLoad();
   if(!name || !lib[name]){ dom.statusLine.textContent='No saved pattern selected'; return; }
-  const entry = lib[name];
-  const isNm = patternEntryIsNm(entry);
-  if(isNm){
-    // 활주로 기준 NM → 현재 화면 px 재구성
-    state.legs = legsFromNm(entry.legs || []);
-    state.patternLegacy = false; state.patternRef = name;
-  }else{
-    // legacy(절대 px) 포맷: 저장 당시 화면 기준 좌표를 그대로 살린다(이동 없음).
-    // 창 크기가 달라졌다면 보정 컨트롤로 맞춘 뒤 다시 저장하면 NM 형식이 된다.
-    state.legs = (entry.legs || [])
-      .filter(leg => leg && leg.start && leg.end && Number.isFinite(leg.start.x) && Number.isFinite(leg.end.x))
-      .map(leg => ({ id: leg.id || `L${Date.now()}${Math.random().toString(16).slice(2,6)}`, course: leg.course, start:{...leg.start}, end:{...leg.end}, _legacyPx:true }));
-    state.patternLegacy = true; state.patternRef = null;
-  }
-  if(Number.isFinite(entry.runwayHeading)){ state.runway.heading = normalizeDeg(entry.runwayHeading); }
-  dom.patternName.value = name; updateRunwayUI(); updateWindStats(); updateCounts(); updatePatternFixUI();
-  dom.statusLine.textContent = isNm
-    ? `PATTERN LOADED · ${name} (RWY-NM)`
-    : `PATTERN LOADED · ${name} · LEGACY PX — 보정 후 "이 위치로 저장"`;
-}
-
-// ── 레거시 패턴 위치/크기 보정 (현재 화면 px 상태에서 직접 조정) ──
-function patternNudge(dxNm, dyNm){
-  if(!state.legs.length){ dom.statusLine.textContent='보정할 패턴 없음'; return; }
-  const dx = nmToPx(dxNm), dy = nmToPx(dyNm);
-  for(const leg of state.legs){
-    leg.start.x+=dx; leg.start.y+=dy; leg.end.x+=dx; leg.end.y+=dy;
-  }
-  updatePatternFixUI();
-  dom.statusLine.textContent = `PATTERN SHIFT · ${dxNm.toFixed(2)} / ${dyNm.toFixed(2)} NM`;
-}
-function patternScale(factor){
-  if(!state.legs.length){ dom.statusLine.textContent='보정할 패턴 없음'; return; }
-  let cx=0, cy=0, n=0;
-  for(const leg of state.legs){ cx+=leg.start.x+leg.end.x; cy+=leg.start.y+leg.end.y; n+=2; }
-  cx/=n; cy/=n;
-  for(const leg of state.legs){
-    leg.start = { x: cx+(leg.start.x-cx)*factor, y: cy+(leg.start.y-cy)*factor };
-    leg.end = { x: cx+(leg.end.x-cx)*factor, y: cy+(leg.end.y-cy)*factor };
-  }
-  updatePatternFixUI();
-  dom.statusLine.textContent = `PATTERN SCALE ×${factor.toFixed(2)}`;
-}
-function resavePatternAtCurrentView(){
-  const name = (dom.savedPatterns.value || dom.patternName.value || '').trim();
-  if(!name || !state.legs.length){ dom.statusLine.textContent='저장할 패턴 없음'; return; }
-  dom.patternName.value = name;
-  saveCurrentPattern();
-  dom.statusLine.textContent = `PATTERN RE-SAVED · ${name} (RWY-NM)`;
+  state.legs = (lib[name].legs || []).map(leg => ({...leg}));
+  if(Number.isFinite(lib[name].runwayHeading)){ state.runway.heading = normalizeDeg(lib[name].runwayHeading); }
+  dom.patternName.value = name; updateRunwayUI(); updateWindStats(); updateCounts(); dom.statusLine.textContent = `PATTERN LOADED · ${name}`;
 }
 
 function deleteSelectedPattern(){
@@ -2976,169 +2821,6 @@ function updateZoomUI(){
   dom.liveZoom.textContent = `${Math.round(state.zoom * 100)}%`;
 }
 
-// ── BLIND AREA (PSR 음영) ────────────────────────────────────────────
-// 영역 안 + 저고도 구간에 있는 항적의 1차항적(PSR) echo를 서서히 지운다.
-// 폴리곤 좌표는 NM(레이더 중심 기준)로 저장해 리사이즈/줌/팬에도 같은 지점을 가리킨다.
-const BLIND_AREA_KEY = 'atc_blind_area_v1';
-const BLIND_FADE_OUT_SEC = 2.5;    // ③ alpha 1 → 0 에 걸리는 시간
-const BLIND_FADE_IN_SEC  = 1.0;    // 영역/구간을 벗어났을 때 복원 시간
-const BLIND_FAINT_ALPHA  = 0.25;   // ② 흐릿하게 유지되는 alpha
-const BLIND_FAINT_RAMP_SEC = 0.45; // ② 로 바뀌는 데 걸리는 시간
-const BLIND_HALO_R = 12;           // drawPSR 기본 echo 반경
-const BLIND_HALO_R_MIN = 2;        // ③ 진행이 끝날 때 반경
-const BLIND_AMBER = 'rgba(255,217,116,';
-const BLIND_MODES = ['instant','faint','fade'];
-const BLIND_MODE_LABELS = { instant:'① 즉시 안 보임', faint:'② 흐릿하게 유지', fade:'③ 흐릿해지다 사라짐' };
-
-function blindAreaDefaults(){ return { enabled:false, points:[], altMinFt:0, altMaxFt:3000, mode:'fade' }; }
-function blindAreaLoad(){
-  const d = blindAreaDefaults();
-  let o = null;
-  try{ o = JSON.parse(localStorage.getItem(BLIND_AREA_KEY) || 'null'); }catch(e){ o = null; }
-  if(o && typeof o === 'object'){
-    d.enabled = !!o.enabled;
-    if(Array.isArray(o.points)){
-      d.points = o.points.map(p=>({xn:Number(p.x)||0, yn:Number(p.y)||0}));
-    }
-    if(Number.isFinite(Number(o.altMinFt))) d.altMinFt = Number(o.altMinFt);
-    if(Number.isFinite(Number(o.altMaxFt))) d.altMaxFt = Number(o.altMaxFt);
-    if(BLIND_MODES.includes(o.mode)) d.mode = o.mode;
-  }
-  return d;
-}
-function blindAreaSave(){
-  const b = state.blindArea;
-  try{
-    localStorage.setItem(BLIND_AREA_KEY, JSON.stringify({
-      enabled: !!b.enabled,
-      points: b.points.map(p=>({x:p.xn, y:p.yn})),
-      altMinFt: Number(b.altMinFt)||0,
-      altMaxFt: Number(b.altMaxFt)||0,
-      mode: BLIND_MODES.includes(b.mode) ? b.mode : 'fade'
-    }));
-  }catch(e){}
-}
-function blindAreaPx(p){ return {x: state.center.x + p.xn*state.pxPerNm, y: state.center.y + p.yn*state.pxPerNm}; }
-function blindAreaWorldToPt(x, y){ return {xn:(x-state.center.x)/state.pxPerNm, yn:(y-state.center.y)/state.pxPerNm}; }
-function blindAreaBand(){
-  const b = state.blindArea;
-  const lo = Math.min(Number(b.altMinFt)||0, Number(b.altMaxFt)||0);
-  const hi = Math.max(Number(b.altMinFt)||0, Number(b.altMaxFt)||0);
-  return {lo, hi};
-}
-function blindAreaIsActive(){ return !!(state.blindArea.enabled && state.blindArea.points.length >= 3); }
-function blindAreaContainsWorld(px, py, pts){
-  const poly = (pts || state.blindArea.points);
-  if(!poly || poly.length < 3) return false;
-  let inside = false;
-  for(let i=0, j=poly.length-1; i<poly.length; j=i++){
-    const a = blindAreaPx(poly[i]), b = blindAreaPx(poly[j]);
-    const yi = a.y, yj = b.y;
-    if(((yi > py) !== (yj > py)) && (px < (b.x-a.x)*(py-yi)/((yj-yi)||1e-9) + a.x)) inside = !inside;
-  }
-  return inside;
-}
-// 매 프레임: 영역 + 고도 구간에 들어간 항적의 PSR echo를 모드별로 처리한다.
-//   ① instant — 즉시 alpha 0
-//   ② faint   — alpha 0.25 로 유지 (반경 그대로)
-//   ③ fade    — 2.5초 동안 alpha 1→0 (반경 축소는 drawPSR에서 prog 기반으로 불규칙하게)
-// 영역/구간을 벗어나거나 기능을 끄면 1초에 걸쳐 복원.
-function baApproach(cur, target, step){
-  if(cur < target) return Math.min(target, cur + step);
-  if(cur > target) return Math.max(target, cur - step);
-  return cur;
-}
-function updateBlindAreaFade(realDt){
-  const b = state.blindArea;
-  if(!b) return;
-  const active = blindAreaIsActive();
-  const band = blindAreaBand();
-  const mode = BLIND_MODES.includes(b.mode) ? b.mode : 'fade';
-  const dt = Math.max(0, Math.min(0.25, realDt || 0));
-  for(const t of state.tracks){
-    const was = (typeof t._baAlpha === 'number') ? t._baAlpha : 1;
-    let prog = (typeof t._baProg === 'number') ? t._baProg : 0;
-    const inside = active
-      && t.altitudeFt >= band.lo && t.altitudeFt <= band.hi
-      && blindAreaContainsWorld(t.plotX, t.plotY);
-    let alpha = was;
-    if(inside){
-      if(mode === 'instant'){
-        alpha = 0;
-        prog = 1;
-      } else if(mode === 'faint'){
-        alpha = baApproach(was, BLIND_FAINT_ALPHA, dt / BLIND_FAINT_RAMP_SEC);
-        prog = 0;   // ② 는 크기가 변하지 않는다
-      } else {
-        alpha = baApproach(was, 0, dt / BLIND_FADE_OUT_SEC);
-        prog = Math.min(1, prog + dt / BLIND_FADE_OUT_SEC);
-      }
-    } else {
-      alpha = baApproach(was, 1, dt / BLIND_FADE_IN_SEC);
-      prog = Math.max(0, prog - dt / BLIND_FADE_IN_SEC);
-    }
-    t._baAlpha = alpha;
-    t._baProg = prog;
-    t._psrBlind = alpha;   // 이전 키 호환
-  }
-}
-function blindAreaPanelOpen(){
-  const p = document.getElementById('adminPanel');
-  return !!p && p.classList.contains('open');
-}
-function drawBlindArea(){
-  const b = state.blindArea;
-  if(!b) return;
-  const drawing = !!b.drawing;
-  const pts = b.points;
-  // 시현 중에는 ADMIN MODE 패널이 열려 있거나 그리는 중일 때만 보인다.
-  if(!drawing && !blindAreaPanelOpen()) return;
-  if(pts.length < 1) return;
-  const px = pts.map(blindAreaPx);
-  const lw = 1.5 / state.zoom;
-  ctx.save();
-  if(px.length >= 2){
-    ctx.beginPath();
-    ctx.moveTo(px[0].x, px[0].y);
-    for(let i=1;i<px.length;i++) ctx.lineTo(px[i].x, px[i].y);
-    if(!drawing && px.length >= 3) ctx.closePath();
-    if(px.length >= 3){
-      ctx.fillStyle = BLIND_AMBER + (drawing ? '0.05)' : '0.06)');
-      ctx.fill();
-    }
-    ctx.setLineDash([7/state.zoom, 5/state.zoom]);
-    ctx.strokeStyle = BLIND_AMBER + (drawing ? '0.85)' : '0.6)');
-    ctx.lineWidth = lw;
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  if(drawing){
-    // 진행 중: 마지막 점 → 커서 미리보기 + 각 점 표시
-    const m = state.maker.mouse;
-    const last = px[px.length-1];
-    if(m){
-      ctx.setLineDash([5/state.zoom, 5/state.zoom]);
-      ctx.strokeStyle = BLIND_AMBER + '0.4)';
-      ctx.lineWidth = 1/state.zoom;
-      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(m.x, m.y); ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    for(let i=0;i<px.length;i++){
-      ctx.beginPath(); ctx.arc(px[i].x, px[i].y, 3/state.zoom, 0, Math.PI*2);
-      ctx.fillStyle = BLIND_AMBER + (i===0 ? '0.95)' : '0.7)'); ctx.fill();
-    }
-  } else {
-    // 완료된 영역: 라벨
-    if(px.length >= 3){
-      const band = blindAreaBand();
-      const cx = px.reduce((s,p)=>s+p.x,0)/px.length;
-      const cy = px.reduce((s,p)=>s+p.y,0)/px.length;
-      drawText(`BLIND AREA ${band.lo}–${band.hi}FT`, cx, cy, BLIND_AMBER + '0.55)', 10, 'center');
-    }
-  }
-  ctx.restore();
-}
-
 function drawScope(){
   const rect = canvas.getBoundingClientRect();
   ctx.clearRect(0,0,rect.width,rect.height);
@@ -3147,7 +2829,7 @@ function drawScope(){
   ctx.translate(state.center.x, state.center.y);
   ctx.scale(state.zoom, state.zoom);
   ctx.translate(-state.center.x, -state.center.y);
-  drawRings(); drawRunway(); drawBlindArea(); drawPatternLegs(); drawFreeShapes(); drawProcedures(); drawSweep(rect.width,rect.height); drawTracks(); drawMakerPreview(); drawFmPreview();
+  drawRings(); drawRunway(); drawPatternLegs(); drawFreeShapes(); drawProcedures(); drawSweep(rect.width,rect.height); drawTracks(); drawMakerPreview(); drawFmPreview();
   ctx.restore();
   drawScopeLabels();
 }
@@ -3337,34 +3019,18 @@ function drawTracks(){
 
 function drawPSR(t){
   if(!t.psrVisible) return;
-  // BLIND AREA: 영역 안 저고도 항적은 1차항적(PSR)만 흐려지거나 사라진다 (SSR/datablock은 그대로).
-  const ba = state.blindArea;
-  const alpha = (typeof t._baAlpha === 'number') ? Math.max(0, Math.min(1, t._baAlpha)) : 1;
-  if(alpha <= 0.004) return;
-  // ③ 흐릿해지다 사라짐: 반경도 prog에 따라 12px → ~2px 로 줄어들되,
-  //    프레임마다 잡음(±15%)과 항적별 위상/속도가 다른 흔들림이 붙어 두 항적이 같게 줄지 않는다.
-  let haloR = BLIND_HALO_R;
-  const prog = (typeof t._baProg === 'number') ? Math.max(0, Math.min(1, t._baProg)) : 0;
-  if(prog > 0 && ba && ba.mode === 'fade'){
-    if(t._baSeed == null){ t._baSeed = Math.random()*Math.PI*2; t._baWobSpeed = 1.8 + Math.random()*2.4; }
-    const nowSec = performance.now()/1000;
-    const base = BLIND_HALO_R + (BLIND_HALO_R_MIN - BLIND_HALO_R) * prog;
-    const wobble = 1 + 0.12*Math.sin(nowSec*t._baWobSpeed + t._baSeed)
-                     + 0.08*Math.sin(nowSec*(t._baWobSpeed*2.7) + t._baSeed*1.7);
-    const jitter = 1 + 0.15*(Math.random()*2 - 1);
-    haloR = Math.max(1.1, Math.min(BLIND_HALO_R, base * wobble * jitter));
-  }
   for(let i=t.trail.length-1;i>=0;i--){
     const p=t.trail[i];
-    const r=(1.5 + (t.trail.length-i)*0.18) * (haloR/BLIND_HALO_R);
-    const a=(0.08 + (i/t.trail.length)*0.35) * alpha;
+    const r=1.5 + (t.trail.length-i)*0.18;
+    const a=0.08 + (i/t.trail.length)*0.35;
     ctx.fillStyle=`rgba(145,255,154,${a})`;
     ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.fill();
   }
 
-  const g=ctx.createRadialGradient(t.plotX,t.plotY,1,t.plotX,t.plotY,Math.max(0.5,haloR));
-  g.addColorStop(0,`rgba(145,255,154,${0.95*alpha})`); g.addColorStop(1,'rgba(145,255,154,0)');
-  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(t.plotX,t.plotY,Math.max(0.5,haloR),0,Math.PI*2); ctx.fill();
+  // PSR halo 크기는 원본 그대로 유지 (r=12). z-order 분리만으로 SSR이 위에 떠 흐려짐을 방지한다.
+  const g=ctx.createRadialGradient(t.plotX,t.plotY,1,t.plotX,t.plotY,12);
+  g.addColorStop(0,'rgba(145,255,154,.95)'); g.addColorStop(1,'rgba(145,255,154,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(t.plotX,t.plotY,12,0,Math.PI*2); ctx.fill();
 }
 function drawSSR(t){
   if(!t.ssrVisible) return;
@@ -3401,12 +3067,9 @@ function drawScopeLabels(){
 
 function render(ts){
   if(!state.lastTs) state.lastTs = ts;
-  const rawDt = Math.min(0.10, (ts - (state._blindPrevTs != null ? state._blindPrevTs : ts))/1000);
-  state._blindPrevTs = ts;
   const dt = Math.min(0.05, (ts - state.lastTs)/1000) * state.simSpeed;
   state.lastTs = ts;
   if(!state.paused) updateTrackTruth(dt);
-  updateBlindAreaFade(rawDt);
   if(!state.paused) updateScenarioClock(dt);
   const prevSweep = state.sweepAngle;
   const sweepStep = (TAU / state.sweepPeriod) * dt;
@@ -3526,7 +3189,7 @@ canvas.addEventListener('mousemove', (e)=>{
     state.maker.hoverLegId = null;
   }
 });
-canvas.addEventListener('contextmenu', (e)=>{ e.preventDefault(); if(state.blindArea && state.blindArea.drawing) return; const rect=canvas.getBoundingClientRect(); const sx=e.clientX-rect.left, sy=e.clientY-rect.top; const p=screenToWorld(sx,sy); showContextCard(p.x, p.y, e.clientX+8, e.clientY+8); });
+canvas.addEventListener('contextmenu', (e)=>{ e.preventDefault(); const rect=canvas.getBoundingClientRect(); const sx=e.clientX-rect.left, sy=e.clientY-rect.top; const p=screenToWorld(sx,sy); showContextCard(p.x, p.y, e.clientX+8, e.clientY+8); });
 canvas.addEventListener('wheel', (e)=>{
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
@@ -3562,8 +3225,6 @@ canvas.addEventListener('mouseup', (e)=>{
   state.pan.lmbDown=false; state.pan.lmbStart=null;
   hideContextCard();
   const rect=canvas.getBoundingClientRect(); const x=screenToWorld(e.clientX-rect.left, e.clientY-rect.top).x, y=screenToWorld(e.clientX-rect.left, e.clientY-rect.top).y;
-  // BLIND AREA 그리기 중에는 클릭이 폴리곤 꼭짓점 추가로만 쓰인다 (다른 모드보다 우선).
-  if(state.blindArea && state.blindArea.drawing){ blindAreaAddVertex(x, y); return; }
   if(state.fm.enabled){
     const color = document.getElementById('fmColor')?.value || '#52baff';
     const lw = parseFloat(document.getElementById('fmLineWidth')?.value) || 1.8;
@@ -3631,13 +3292,6 @@ document.getElementById('clearLegsBtn').addEventListener('click', ()=>{ state.le
 document.getElementById('savePatternBtn').addEventListener('click', saveCurrentPattern);
 document.getElementById('loadPatternBtn').addEventListener('click', loadSelectedPattern);
 document.getElementById('deletePatternBtn').addEventListener('click', deleteSelectedPattern);
-document.getElementById('patternNudgeUp').addEventListener('click', ()=>patternNudge(0,-0.1));
-document.getElementById('patternNudgeDown').addEventListener('click', ()=>patternNudge(0,0.1));
-document.getElementById('patternNudgeLeft').addEventListener('click', ()=>patternNudge(-0.1,0));
-document.getElementById('patternNudgeRight').addEventListener('click', ()=>patternNudge(0.1,0));
-document.getElementById('patternScaleDown').addEventListener('click', ()=>patternScale(1/1.05));
-document.getElementById('patternScaleUp').addEventListener('click', ()=>patternScale(1.05));
-document.getElementById('patternFixSaveBtn').addEventListener('click', resavePatternAtCurrentView);
 document.getElementById('applyRunwayBtn').addEventListener('click', ()=>{
   state.runway.heading = normalizeDeg(Number(dom.runwayHeading.value) || state.runway.heading);
   state.sweepPeriod = clamp(Number(dom.scanPeriod.value) || state.sweepPeriod, 1, 12);
@@ -4170,47 +3824,18 @@ document.getElementById('resetBtn').addEventListener('click', ()=>{
   dom.statusLine.textContent = `SCENARIO RESET · RWY ${runwayNameFromHeading(state.runway.heading)}`; 
 });
 
-window.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ if(state.blindArea && state.blindArea.drawing){ blindAreaCancel(); } state.maker.start=null; state.fm.start=null; updateMakerUI(); updateFmUI(); hideContextCard(); if(pm && pm.insertMode){ pm.step=0; pm.pendingPts=[]; pmSetStatus('취소됨. 다시 시작하세요.'); } dom.statusLine.textContent='CANCELLED'; } });
+window.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ state.maker.start=null; state.fm.start=null; updateMakerUI(); updateFmUI(); hideContextCard(); if(pm && pm.insertMode){ pm.step=0; pm.pendingPts=[]; pmSetStatus('취소됨. 다시 시작하세요.'); } dom.statusLine.textContent='CANCELLED'; } });
 window.addEventListener('resize', ()=>{
-  // 1) 리사이즈 전 좌표를 NM 기준으로 스냅샷 (pxPerNm/중심은 resizeCanvas에서 바뀐다)
   const fmSnapshot = (state.fm.shapes || []).map(s => shapeToNm(s));
-  const legSnapshot = legsToNm();
-  const relNm = (x,y)=>({dx: pxToNm(x-state.center.x), dy: pxToNm(y-state.center.y)});
-  const trackSnap = state.tracks.map(t=>({
-    id: t.id,
-    pos: relNm(t.x,t.y), plot: relNm(t.plotX,t.plotY),
-    echoes: (t.echoes||[]).map(e=>({e, nm: relNm(e.x,e.y)})),
-    trail: (t.trail||[]).map(p=>({p, nm: relNm(p.x,p.y)})),
-    directFix: (t.directFix && Number.isFinite(t.directFix.x)) ? {v:t.directFix, nm:relNm(t.directFix.x,t.directFix.y)} : null,
-    directFixQueue: (t.directFixQueue||[]).map(f=>({f, nm: Number.isFinite(f.x)&&Number.isFinite(f.y) ? relNm(f.x,f.y) : null})),
-    waypoints: (t._waypointQueue||[]).map(f=>({f, nm: Number.isFinite(f.x)&&Number.isFinite(f.y) ? relNm(f.x,f.y) : null}))
-  }));
-  const makerStartNm = state.maker.start ? patternPointToNm(state.maker.start.x, state.maker.start.y) : null;
-  const makerMouseNm = state.maker.mouse ? patternPointToNm(state.maker.mouse.x, state.maker.mouse.y) : null;
-
   const oldCenter = {...state.center}; resizeCanvas(); const dx = state.center.x-oldCenter.x, dy = state.center.y-oldCenter.y;
-  const fromRelNm = (o)=>({x: state.center.x + nmToPx(o.dx), y: state.center.y + nmToPx(o.dy)});
-
-  // 2) 패턴 레그: 활주로 기준 NM 오프셋으로 재구성 → 창 크기/줌/해상도가 바뀌어도 같은 NM 위치·크기 유지
-  state.legs = legsFromNm(legSnapshot);
-  if(state.maker.start && makerStartNm) state.maker.start = patternPointFromNm(makerStartNm.dxNm, makerStartNm.dyNm);
-  if(state.maker.mouse && makerMouseNm) state.maker.mouse = patternPointFromNm(makerMouseNm.dxNm, makerMouseNm.dyNm);
-
-  // 3) 트랙: 레이더 중심 기준 NM 위치/크기 유지 (에코·트레일·직행 픽스 포함)
-  for(const t of state.tracks){
-    const s = trackSnap.find(x=>x.id===t.id); if(!s) continue;
-    const p = fromRelNm(s.pos); t.x = p.x; t.y = p.y;
-    const q = fromRelNm(s.plot); t.plotX = q.x; t.plotY = q.y;
-    t.echoes = s.echoes.map(({e,nm})=>({...e, ...fromRelNm(nm)}));
-    if(s.trail.length) t.trail = s.trail.map(({p:pt,nm})=>({...pt, ...fromRelNm(nm)}));
-    if(s.directFix){ const v = fromRelNm(s.directFix.nm); t.directFix = {...s.directFix.v, x:v.x, y:v.y}; }
-    if(s.directFixQueue.length) t.directFixQueue = s.directFixQueue.map(({f,nm})=> nm ? {...f, ...fromRelNm(nm)} : f);
-    if(s.waypoints.length) t._waypointQueue = s.waypoints.map(({f,nm})=> nm ? {...f, ...fromRelNm(nm)} : f);
-  }
+  for(const leg of state.legs){ leg.start.x+=dx; leg.start.y+=dy; leg.end.x+=dx; leg.end.y+=dy; }
+  for(const t of state.tracks){ t.x+=dx; t.y+=dy; t.plotX+=dx; t.plotY+=dy; t.echoes = t.echoes.map(e=>({x:e.x+dx,y:e.y+dy,alpha:e.alpha})); }
+  if(state.maker.start){ state.maker.start.x+=dx; state.maker.start.y+=dy; }
+  if(state.maker.mouse){ state.maker.mouse.x+=dx; state.maker.mouse.y+=dy; }
   // FM shapes: runway-relative NM 좌표로 재계산하여 해상도/크기 변경에도 동일 위치 유지
   state.fm.shapes = fmSnapshot.map(s => shapeFromNm(s));
   if(typeof pmShiftOnResize==="function") pmShiftOnResize(dx,dy);
-  syncSelectedPanel(); updateCounts(); updateWindStats(); updateZoomUI(); updatePatternFixUI();
+  syncSelectedPanel(); updateCounts(); updateWindStats(); updateZoomUI();
 });
 
 const SCENARIO_KEY = 'atc_scenario_library_v1';
@@ -4494,8 +4119,7 @@ function exportAllData(){
     mapConfigs:  JSON.parse(localStorage.getItem('atc_map_configs_v1') || '{}'),
     mapConfig:   (window.__radarMap && window.__radarMap.exportConfig) ? window.__radarMap.exportConfig() : null,
     cockpitConfig: (window.__cockpitHud && window.__cockpitHud.exportConfig) ? window.__cockpitHud.exportConfig() : null,
-    telephony:   atcTelephonyLoad(),
-    blindArea:   (function(){ try{ return JSON.parse(localStorage.getItem(BLIND_AREA_KEY)||'null'); }catch(e){ return null; } })()
+    telephony:   atcTelephonyLoad()
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const url = URL.createObjectURL(blob);
@@ -4571,18 +4195,6 @@ function importAllData(file){
         atcTelephonySave(existing);
         imported.push(`CALLSIGN 발음 ${added}개`);
         if(window.__voiceAtc && window.__voiceAtc.refreshCsTable) window.__voiceAtc.refreshCsTable();
-      }
-      if(data.blindArea && typeof data.blindArea === 'object'){
-        const pts = Array.isArray(data.blindArea.points) ? data.blindArea.points.map(p=>({xn:Number(p.x)||0, yn:Number(p.y)||0})) : [];
-        state.blindArea.enabled = !!data.blindArea.enabled;
-        state.blindArea.points = pts;
-        state.blindArea.drawing = false; state.blindArea.backup = null;
-        if(Number.isFinite(Number(data.blindArea.altMinFt))) state.blindArea.altMinFt = Number(data.blindArea.altMinFt);
-        if(Number.isFinite(Number(data.blindArea.altMaxFt))) state.blindArea.altMaxFt = Number(data.blindArea.altMaxFt);
-        if(BLIND_MODES.includes(data.blindArea.mode)) state.blindArea.mode = data.blindArea.mode;
-        for(const t of state.tracks){ t._baAlpha = 1; t._baProg = 0; }
-        blindAreaSave(); blindAreaRefreshUI();
-        imported.push(`BLIND AREA (${pts.length}점)`);
       }
       const msg = imported.length ? imported.join(', ') + ' 가져옴' : '가져올 데이터 없음';
       document.getElementById('transferStatus').textContent = msg;
@@ -5082,119 +4694,7 @@ document.getElementById('adminModeBtn').addEventListener('click',()=>{
   const isOpen=panel.classList.contains('open');
   panel.classList.toggle('open',!isOpen);
   document.getElementById('adminModeBtn').classList.toggle('active-admin',!isOpen);
-  if(!isOpen){ pmRefreshSavedList(); pmRenderSequence(); blindAreaRefreshUI(); }
-});
-
-// ── BLIND AREA (PSR 음영) UI ─────────────────────────────────────────
-function blindAreaRefreshUI(){
-  const b = state.blindArea;
-  if(!b) return;
-  const en = document.getElementById('baEnabled');
-  if(en) en.checked = !!b.enabled;
-  const btn = document.getElementById('baDrawBtn');
-  if(btn){
-    btn.classList.toggle('active', !!b.drawing);
-    btn.textContent = b.drawing ? '✎ 그리는 중 — 클릭으로 점 추가' : '✎ BLIND AREA 그리기';
-  }
-  const loEl = document.getElementById('baAltMin'), hiEl = document.getElementById('baAltMax');
-  if(loEl && document.activeElement !== loEl) loEl.value = String(Math.round(Number(b.altMinFt)||0));
-  if(hiEl && document.activeElement !== hiEl) hiEl.value = String(Math.round(Number(b.altMaxFt)||0));
-  const st = document.getElementById('baStatus');
-  if(st){
-    const band = blindAreaBand();
-    const modeLabel = BLIND_MODE_LABELS[BLIND_MODES.includes(b.mode) ? b.mode : 'fade'];
-    if(b.drawing) st.textContent = `그리기 중 · 점 ${b.points.length}개 · 완료를 누르면 닫힙니다`;
-    else if(b.points.length >= 3) st.textContent = `${b.points.length}각형 · ${band.lo}–${band.hi} ft · ${modeLabel} · 시현 ${b.enabled ? 'ON' : 'OFF'}`;
-    else st.textContent = '영역 없음 · 그리기로 한 면을 그리세요';
-  }
-  const vc = document.getElementById('baVertexCount');
-  if(vc) vc.textContent = `꼭짓점 ${b.points.length}개${b.points.length >= 3 ? ' (닫힌 면)' : b.drawing ? ' — 3개 이상 필요' : ''}`;
-  document.querySelectorAll('.ba-mode-btn').forEach(el=>{
-    const on = el.dataset.baMode === (BLIND_MODES.includes(b.mode) ? b.mode : 'fade');
-    el.classList.toggle('active', on);
-    el.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-}
-function blindAreaStartDraw(){
-  const b = state.blindArea;
-  b.backup = b.points.map(p=>({xn:p.xn, yn:p.yn}));
-  b.points = [];
-  b.drawing = true;
-  b.enabled = true;
-  blindAreaSave(); blindAreaRefreshUI();
-  dom.statusLine.textContent = 'BLIND AREA · 클릭으로 꼭짓점 추가 (3개 이상)';
-}
-function blindAreaAddVertex(x, y){
-  const b = state.blindArea;
-  if(!b.drawing) return;
-  const pt = blindAreaWorldToPt(x, y);
-  const last = b.points[b.points.length-1];
-  if(last && Math.hypot(pt.xn-last.xn, pt.yn-last.yn) * state.pxPerNm < 4) return; // 더블클릭 중복 방지
-  b.points.push(pt);
-  blindAreaRefreshUI();
-  dom.statusLine.textContent = `BLIND AREA · 점 ${b.points.length}개`;
-}
-function blindAreaFinish(){
-  const b = state.blindArea;
-  if(!b.drawing){ dom.statusLine.textContent = 'BLIND AREA · 그리기 중이 아닙니다'; return false; }
-  if(b.points.length < 3){
-    const st = document.getElementById('baStatus');
-    if(st) st.textContent = `꼭짓점 3개 이상 필요 · 현재 ${b.points.length}개`;
-    dom.statusLine.textContent = 'BLIND AREA · 꼭짓점 3개 이상 필요';
-    return false;
-  }
-  b.drawing = false; b.backup = null; b.enabled = true;
-  blindAreaSave(); blindAreaRefreshUI();
-  dom.statusLine.textContent = 'BLIND AREA 설정 완료 · 저고도 항적 PSR 음영 ON';
-  return true;
-}
-function blindAreaCancel(){
-  const b = state.blindArea;
-  if(!b.drawing) return;
-  b.points = b.backup ? b.backup.map(p=>({xn:p.xn, yn:p.yn})) : [];
-  b.drawing = false; b.backup = null;
-  blindAreaSave(); blindAreaRefreshUI();
-  dom.statusLine.textContent = 'BLIND AREA · 그리기 취소';
-}
-function blindAreaClearPolygon(){
-  const b = state.blindArea;
-  b.points = []; b.drawing = false; b.backup = null; b.enabled = false;
-  for(const t of state.tracks){ t._psrBlind = 1; t._baAlpha = 1; t._baProg = 0; }
-  blindAreaSave(); blindAreaRefreshUI();
-  dom.statusLine.textContent = 'BLIND AREA 삭제됨';
-}
-function blindAreaSetMode(mode){
-  if(!BLIND_MODES.includes(mode)) return;
-  state.blindArea.mode = mode;
-  blindAreaSave(); blindAreaRefreshUI();
-  dom.statusLine.textContent = `BLIND AREA 시현 방식 · ${BLIND_MODE_LABELS[mode]}`;
-}
-document.getElementById('baEnabled')?.addEventListener('change', (e)=>{
-  state.blindArea.enabled = !!e.target.checked;
-  blindAreaSave(); blindAreaRefreshUI();
-  dom.statusLine.textContent = state.blindArea.enabled ? 'BLIND AREA 시현 ON' : 'BLIND AREA 시현 OFF';
-});
-document.getElementById('baDrawBtn')?.addEventListener('click', ()=>{
-  const b = state.blindArea;
-  if(b.drawing){ if(!blindAreaFinish()) blindAreaCancel(); }
-  else blindAreaStartDraw();
-});
-document.getElementById('baFinishBtn')?.addEventListener('click', ()=>{ blindAreaFinish(); });
-document.getElementById('baCancelBtn')?.addEventListener('click', ()=>{ blindAreaCancel(); dom.statusLine.textContent = dom.statusLine.textContent || 'BLIND AREA 취소'; });
-document.getElementById('baClearBtn')?.addEventListener('click', ()=>{ blindAreaClearPolygon(); });
-document.getElementById('baAltMin')?.addEventListener('change', (e)=>{
-  state.blindArea.altMinFt = Math.max(0, Number(e.target.value)||0);
-  blindAreaSave(); blindAreaRefreshUI();
-});
-document.getElementById('baAltMax')?.addEventListener('change', (e)=>{
-  state.blindArea.altMaxFt = Math.max(0, Number(e.target.value)||0);
-  blindAreaSave(); blindAreaRefreshUI();
-});
-document.querySelectorAll('.ba-mode-btn').forEach(el=>{
-  el.addEventListener('click', ()=> blindAreaSetMode(el.dataset.baMode));
-});
-canvas.addEventListener('dblclick', (e)=>{
-  if(state.blindArea && state.blindArea.drawing){ e.preventDefault(); blindAreaFinish(); }
+  if(!isOpen){ pmRefreshSavedList(); pmRenderSequence(); }
 });
 
 // ── Procedure ASSIGN (track follows procedure) ──
@@ -5350,8 +4850,6 @@ function updateProcedureFollow(t, dt){
 
 pmRefreshSavedList();
 pmRefreshAssignList();
-Object.assign(state.blindArea, blindAreaLoad());
-blindAreaRefreshUI();
 
 initSignalButtons();
 initAtcUi();
