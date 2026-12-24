@@ -170,8 +170,6 @@
   .atc-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
   .atc-tag{font-size:10px;font-weight:800;letter-spacing:.08em;color:#96dbff}
   .atc-bubble.readback .atc-tag{color:#bfffc6}
-  .atc-bubble.voice{background:rgba(255,217,116,.08);border-color:rgba(255,217,116,.16)}
-  .atc-bubble.voice .atc-tag{color:#ffe9a8}
   .atc-time{font-size:10px;color:rgba(150,219,255,.44)}
   .atc-text{font-size:12px;line-height:1.48;color:#dff8ff;word-break:break-word}
   .row{display:flex;gap:8px;align-items:center}
@@ -242,6 +240,20 @@
   .pm-seq-del:hover{color:var(--danger);}
   #adminModeBtn{padding:6px 14px;border-radius:8px;border:1px solid rgba(255,217,116,.3);background:rgba(40,30,8,.9);color:rgba(255,217,116,.85);font-size:11px;font-weight:700;letter-spacing:.08em;cursor:pointer;white-space:nowrap;width:auto;}
   #adminModeBtn.active-admin{background:rgba(80,60,8,.95);border-color:rgba(255,217,116,.6);color:var(--amber);box-shadow:0 0 10px rgba(255,217,116,.2);}
+  #atcPanelToggleBtn{padding:6px 14px;border-radius:8px;border:1px solid rgba(150,219,255,.3);background:rgba(10,24,32,.9);color:rgba(150,219,255,.85);font-size:11px;font-weight:700;letter-spacing:.08em;cursor:pointer;white-space:nowrap;width:auto;}
+  #atcPanelToggleBtn.panel-hidden{background:rgba(20,20,20,.9);border-color:rgba(150,150,150,.3);color:rgba(200,200,200,.6);}
+  #atcCommandPanel.voice-panel-hidden{display:none !important;}
+  /* ── Callsign pronunciation editor (admin panel) ── */
+  #csPronounceToggleBtn{padding:8px 6px;font-size:12px;border-radius:8px;width:100%;}
+  #csPronounceToggleBtn.active{background:linear-gradient(180deg,rgba(80,60,10,.98),rgba(55,42,8,.98));border-color:rgba(255,217,116,.4);color:var(--amber);}
+  #csPronounceBody{display:none;flex-direction:column;gap:6px;margin-top:4px;}
+  #csPronounceBody.open{display:flex;}
+  #csPronounceList{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;}
+  .cs-row{display:flex;gap:6px;align-items:center;}
+  .cs-row input.cs-prefix{width:64px;flex:none;text-transform:uppercase;font-size:12px;padding:7px 8px;}
+  .cs-row input.cs-pron{flex:1;font-size:12px;padding:7px 8px;}
+  .cs-row .cs-del{flex:none;width:auto;padding:6px 9px;font-size:11px;border-radius:8px;}
+  .cs-hint{font-size:10px;color:rgba(255,217,116,.55);line-height:1.5;}
   #altMarkerPopup{position:fixed;z-index:90;display:none;background:rgba(6,12,8,.98);border:1px solid rgba(255,217,116,.3);border-radius:12px;padding:12px;width:240px;box-shadow:0 12px 36px rgba(0,0,0,.5);}
   #altMarkerPopup h4{margin:0 0 8px;font-size:12px;color:var(--amber);}
 </style>
@@ -334,8 +346,7 @@
 #loginOverlay{
   position:fixed;inset:0;
   background:radial-gradient(ellipse at 50% 40%,#071a22 0%,#020609 60%,#010305 100%);
-  z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:16px;padding:16px 0;box-sizing:border-box;overflow:hidden;
+  z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;
 }
 #loginRadar{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);opacity:.18;pointer-events:none;}
 #loginCard{
@@ -384,99 +395,6 @@
 }
 #loginFooterL{color:rgba(82,186,255,.35);font-size:11px;letter-spacing:.06em;}
 #loginFooterR{color:rgba(255,255,255,.14);font-size:13px;font-weight:700;letter-spacing:.05em;}
-
-/* ===== 관리자 공지사항 : 로그인 카드 아래 링크 ===== */
-#loginNoticeBtn{
-  position:relative;z-index:2;
-  display:inline-flex;align-items:center;gap:8px;
-  width:auto;flex:none;margin:0;
-  padding:9px 17px;
-  background:rgba(4,10,15,.7);
-  border:1px solid rgba(82,186,255,.2);border-radius:14px;
-  color:#6aa9c0;font-family:Inter,Segoe UI,Arial,sans-serif;font-size:12px;font-weight:600;
-  letter-spacing:.09em;cursor:pointer;
-  transition:border-color .2s,color .2s,background .2s,box-shadow .2s;
-}
-#loginNoticeBtn svg{width:14px;height:14px;flex:none;opacity:.9;}
-#loginNoticeBtn:hover,#loginNoticeBtn:focus-visible{
-  outline:none;color:#96dbff;border-color:rgba(82,186,255,.45);
-  background:rgba(9,24,33,.92);box-shadow:0 0 18px rgba(82,186,255,.14);
-}
-
-/* ===== 관리자 공지사항 : 패널 ===== */
-#noticeModal{
-  position:fixed;inset:0;z-index:100001;
-  display:none;align-items:center;justify-content:center;padding:20px;
-}
-#noticeModal.is-open{display:flex;}
-#noticeBackdrop{position:absolute;inset:0;background:rgba(2,6,9,.82);backdrop-filter:blur(3px);}
-#noticePanel{
-  position:relative;
-  width:min(620px,100%);max-height:min(78vh,700px);
-  display:flex;flex-direction:column;
-  border:1px solid rgba(82,186,255,.24);border-radius:14px;
-  background:linear-gradient(160deg,rgba(6,16,22,.99) 0%,rgba(4,10,15,.99) 100%);
-  box-shadow:0 0 0 1px rgba(82,186,255,.06),0 30px 70px rgba(0,0,0,.72),inset 0 1px 0 rgba(82,186,255,.1);
-  animation:noticeIn .18s ease-out;
-}
-@keyframes noticeIn{from{opacity:0;transform:translateY(6px) scale(.995);}to{opacity:1;transform:none;}}
-#noticeHead{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;
-  padding:15px 20px;border-bottom:1px solid rgba(82,186,255,.14);
-}
-#noticeHeadTitle{
-  display:flex;align-items:center;gap:9px;
-  color:#d4f3ff;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-}
-#noticeHeadTitle svg{width:15px;height:15px;flex:none;color:#52baff;opacity:.9;}
-#noticeClose{
-  width:30px;height:30px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  background:rgba(82,186,255,.06);border:1px solid rgba(82,186,255,.18);border-radius:8px;
-  color:#7fc3dd;cursor:pointer;transition:background .2s,color .2s,border-color .2s;
-}
-#noticeClose svg{width:13px;height:13px;}
-#noticeClose:hover,#noticeClose:focus-visible{
-  outline:none;background:rgba(82,186,255,.14);border-color:rgba(82,186,255,.42);color:#d4f3ff;
-}
-#noticeList{
-  overflow-y:auto;flex:1 1 auto;
-  padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;
-}
-#noticeList::-webkit-scrollbar{width:8px;}
-#noticeList::-webkit-scrollbar-thumb{background:rgba(82,186,255,.22);border-radius:4px;}
-#noticeList::-webkit-scrollbar-track{background:transparent;}
-.notice-item{
-  border:1px solid rgba(82,186,255,.14);border-radius:14px;
-  background:rgba(3,9,14,.72);padding:14px 16px;
-}
-.notice-item-head{
-  display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px;
-}
-.notice-title{color:#dff6ff;font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1.4;}
-.notice-date{
-  flex:none;color:rgba(82,186,255,.55);
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.06em;
-}
-.notice-body{
-  color:#8fb8c6;font-size:12.5px;line-height:1.75;
-  white-space:pre-line;word-break:break-word;
-}
-.notice-empty{
-  padding:28px 0;text-align:center;letter-spacing:.06em;
-  color:rgba(82,186,255,.4);font-size:12px;
-}
-#noticeFoot{
-  flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:10px 20px;border-top:1px solid rgba(82,186,255,.1);
-}
-#noticeFootL{color:rgba(82,186,255,.3);font-size:10px;letter-spacing:.1em;text-transform:uppercase;}
-#noticeFootR{color:rgba(82,186,255,.45);font-size:10px;letter-spacing:.06em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
-@media (max-width:560px){
-  #loginOverlay{gap:12px;padding:12px 0;}
-  #noticePanel{max-height:86vh;}
-  #noticeHead{padding:13px 15px;}
-  #noticeList{padding:12px 12px 14px;}
-}
 
 @keyframes loginSweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .login-sweep-arm{transform-origin:200px 200px;animation:loginSweep 4s linear infinite;}
@@ -610,158 +528,7 @@
       <span id="loginFooterR">HB</span>
     </div>
   </div>
-
-  <button type="button" id="loginNoticeBtn" aria-haspopup="dialog" aria-controls="noticeModal" aria-expanded="false">
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M4.2 6.2h2L9 4.1v7.8L6.2 9.8h-2a.9.9 0 0 1-.9-.9V7.1a.9.9 0 0 1 .9-.9Z"/>
-      <path d="M11.4 6.1a2.6 2.6 0 0 1 0 3.8"/>
-      <path d="M1.9 6.9v2.2"/>
-    </svg>
-    <span>관리자 공지사항</span>
-  </button>
 </div>
-
-<!-- ===== 관리자 공지사항 : 패널 (로그인 전에도 열람 가능) ===== -->
-<div id="noticeModal" role="dialog" aria-modal="true" aria-labelledby="noticeHeadTitle" aria-hidden="true">
-  <div id="noticeBackdrop" data-notice-close></div>
-  <div id="noticePanel">
-    <div id="noticeHead">
-      <div id="noticeHeadTitle">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M8 1.9a.9.9 0 0 1 .86.62l1.3 4.02h3.06a.9.9 0 0 1 .53 1.63l-2.48 1.8.95 2.94a.9.9 0 0 1-1.39 1.01L8 11.9l-2.83 2.02a.9.9 0 0 1-1.39-1.01l.95-2.94-2.48-1.8a.9.9 0 0 1 .53-1.63h3.06l1.3-4.02A.9.9 0 0 1 8 1.9Z"/>
-        </svg>
-        <span>관리자 공지사항</span>
-      </div>
-      <button type="button" id="noticeClose" data-notice-close aria-label="공지사항 닫기" title="닫기 (Esc)">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M4 4l8 8M12 4l-8 8"/>
-        </svg>
-      </button>
-    </div>
-    <div id="noticeList"></div>
-    <div id="noticeFoot">
-      <span id="noticeFootL">Approach Control Trainer</span>
-      <span id="noticeFootR"></span>
-    </div>
-  </div>
-</div>
-
-<script>
-/* ==========================================================================
-   관리자 공지사항 (Admin notices)
-   --------------------------------------------------------------------------
-   공지 내용은 아래 ADMIN_NOTICES 배열만 수정하면 됩니다. (사이트 재업로드 필요)
-     id    : 공지 구분용 문자열 (화면에는 표시되지 않음)
-     title : 공지 제목
-     date  : 표시용 날짜 (문자열 그대로 노출)
-     body  : 본문 (줄바꿈은 \n 으로 입력)
-   최신 공지를 위에 두면 그대로 위에서부터 표시됩니다.
-   ========================================================================== */
-const ADMIN_NOTICES = [
-  {
-    id: 'NOTICE-002',
-    title: 'APP CONTROL SIM 이용 안내',
-    date: '2026.12.01',
-    body: '안녕하세요. APP CONTROL SIM에 오신 것을 환영합니다.\n본 사이트는 그 어떤 공항에서도 당신의 관제 숙련도 향상을 위한 시뮬레이션 환경 제공을 위해 제작되었습니다.\n공역, SID, STAR, 각종 비행 절차 등 모든 절차를 커스터마이징해 보세요.\n접속 코드는 관리자(hurbon10@gmail.com)에게 문의해 주세요.'
-  },
-  {
-    id: 'NOTICE-001',
-    title: '음성 기반 관제 점검 안내',
-    date: '2026.12.01',
-    body: '*음성기반 관제는 보다 나은 서비스를 위하여 점검 중이니 빠른 시일 내에 정상 서비스를 운용하겠습니다.'
-  }
-];
-
-(function(){
-  const modal    = document.getElementById('noticeModal');
-  const openBtn  = document.getElementById('loginNoticeBtn');
-  const closeBtn = document.getElementById('noticeClose');
-  const listEl   = document.getElementById('noticeList');
-  const countEl  = document.getElementById('noticeFootR');
-  if(!modal || !openBtn){ return; }
-
-  /* ---- 목록 렌더링 ---- */
-  function renderNotices(){
-    listEl.textContent = '';
-    const notices = Array.isArray(ADMIN_NOTICES) ? ADMIN_NOTICES : [];
-
-    if(notices.length === 0){
-      const empty = document.createElement('div');
-      empty.className = 'notice-empty';
-      empty.textContent = '등록된 공지사항이 없습니다.';
-      listEl.appendChild(empty);
-      countEl.textContent = '0 NOTICE';
-      return;
-    }
-
-    notices.forEach(function(n){
-      const item = document.createElement('div');
-      item.className = 'notice-item';
-
-      const head = document.createElement('div');
-      head.className = 'notice-item-head';
-
-      const title = document.createElement('div');
-      title.className = 'notice-title';
-      title.textContent = n && n.title ? String(n.title) : '(제목 없음)';
-
-      const date = document.createElement('div');
-      date.className = 'notice-date';
-      date.textContent = n && n.date ? String(n.date) : '';
-
-      head.appendChild(title);
-      head.appendChild(date);
-
-      const body = document.createElement('div');
-      body.className = 'notice-body';
-      body.textContent = n && n.body ? String(n.body) : '';
-
-      item.appendChild(head);
-      if(body.textContent){ item.appendChild(body); }
-      listEl.appendChild(item);
-    });
-
-    countEl.textContent = notices.length + (notices.length === 1 ? ' NOTICE' : ' NOTICES');
-  }
-
-  /* ---- 열기 / 닫기 ---- */
-  function openNotices(){
-    modal.classList.add('is-open');
-    modal.setAttribute('aria-hidden', 'false');
-    openBtn.setAttribute('aria-expanded', 'true');
-    listEl.scrollTop = 0;
-    closeBtn.focus({ preventScroll: true });
-  }
-  function closeNotices(){
-    if(!modal.classList.contains('is-open')){ return; }
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
-    openBtn.setAttribute('aria-expanded', 'false');
-    openBtn.focus({ preventScroll: true });
-  }
-
-  openBtn.addEventListener('click', function(e){
-    e.preventDefault();
-    e.stopPropagation();
-    openNotices();
-  });
-
-  /* 닫기: X 버튼 / 바깥(배경) 클릭 — 배경·버튼에만 걸어 로그인 동작에 영향 없음 */
-  modal.addEventListener('click', function(e){
-    if(e.target.closest('[data-notice-close]')){ closeNotices(); }
-  });
-
-  /* 닫기: Escape (패널이 열려 있을 때만 동작) */
-  document.addEventListener('keydown', function(e){
-    if(e.key === 'Escape' && modal.classList.contains('is-open')){
-      e.stopPropagation();
-      closeNotices();
-    }
-  }, true);
-
-  renderNotices();
-})();
-</script>
 
 <div class="shell">
   <div class="topbar">
@@ -779,6 +546,7 @@ const ADMIN_NOTICES = [
       <div class="chip">TRACKS <b id="trackCount">0</b></div>
       <div class="chip">LEGS <b id="legCount">0</b></div>
       <div class="chip">SELECTED <b id="liveSelected">NONE</b></div>
+      <button id="atcPanelToggleBtn" type="button">🔊 VOICE PANEL</button>
       <button id="adminModeBtn">⚙ ADMIN</button>
     </div>
   </div>
@@ -1347,6 +1115,19 @@ const ADMIN_NOTICES = [
       </div>
     </div>
 
+    <div class="pm-section">
+      <h4>VOICE READBACK</h4>
+      <button id="csPronounceToggleBtn" type="button">🗣 내 Callsign</button>
+      <div id="csPronounceBody">
+        <div class="cs-hint">Callsign 접두어별 음성 발음을 등록합니다. 예: BT → Black Bat. RWY는 항상 "runway"로 읽습니다. 표시 로그(텍스트)는 원래 약어(BT205 등)를 그대로 유지하고, 음성 출력에만 적용됩니다.</div>
+        <div id="csPronounceList"></div>
+        <div class="pm-tool-row">
+          <button id="csPronounceAddBtn" class="pm-tool-btn secondary">+ 추가</button>
+          <button id="csPronounceResetBtn" class="pm-tool-btn warning">기본값 복원</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -1520,37 +1301,6 @@ function headingVector(hdg){const r=rad(hdg-90);return{x:Math.cos(r),y:Math.sin(
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
 function angleDiff(target,current){let d=normalizeDeg(target-current);if(d>180)d-=360;return d}
-// ── 선회 물리 ────────────────────────────────────────────────────────
-// 선회반경 TR = V² / (g · tan(AOB)). 단위 통일을 위해 g를 NM/h² 로 환산:
-//   9.8 × 3600² ÷ 1852 ≈ 68578.9 NM/h²
-// 각속도 ω(deg/s) = (V / TR) 를 deg/s 로 바꾼 형태 → ω = 1091.4 · tan(bank) / V(kt)
-const G_NM_PER_H2 = 9.8 * 3600 * 3600 / 1852;
-const TURN_RATE_K = G_NM_PER_H2 * (180 / Math.PI) / 3600;
-// 헤딩 오차가 작으면 얕게(8°), 크면 최대 25°까지 기울인다.
-function turnBankForError(errDeg){
-  return clamp(8 + Math.abs(errDeg) * 0.5, 8, 25);
-}
-function turnRateDegPerSec(speedKt, bankDeg){
-  return TURN_RATE_K * Math.tan(rad(bankDeg)) / Math.max(speedKt, 60);
-}
-function turnRadiusNmFor(speedKt, bankDeg){
-  const v = Math.max(speedKt, 60);
-  return (v * v) / (G_NM_PER_H2 * Math.tan(rad(bankDeg)));
-}
-// 현재 실제로 기울고 있는 뱅크(표시용) — 목표와 거의 일치하면 수평.
-function flightBankDeg(t){
-  if(!t) return 0;
-  const err = angleDiff(t.targetHeading ?? t.heading, t.heading);
-  if(!Number.isFinite(err) || Math.abs(err) < 0.25) return 0;
-  return Math.sign(err) * turnBankForError(err);
-}
-// 한 프레임에 허용되는 최대 헤딩 변화량(도). 남은 오차를 넘지 않는다.
-function headingTurnStepDeg(t, dt){
-  const err = angleDiff(t.targetHeading ?? t.heading, t.heading);
-  if(!Number.isFinite(err) || Math.abs(err) < 1e-4) return 0;
-  const rate = turnRateDegPerSec(t.speedKt, turnBankForError(err));
-  return Math.sign(err) * Math.min(Math.abs(err), rate * dt);
-}
 function formatHeading(v){return `${Math.round(normalizeDeg(v)).toString().padStart(3,'0')}°`}
 function formatAlt(v){return `${Math.round(v)} ft`}
 function formatSpeed(v){return `${Math.round(v)} KT`}
@@ -1567,8 +1317,42 @@ function saveAtcRuntimeConfig(){
   try{
     const base = Object.assign({}, atcDefaultConfig(), state.atc || {});
     delete base.queue; delete base.speaking; delete base.lastIssuedKey; delete base.lastIssuedAt;
+    delete base.callsignPronunciation;
     localStorage.setItem(ATC_RUNTIME_KEY, JSON.stringify(base));
   }catch{}
+}
+
+// ── Callsign pronunciation (voice-only readback dictionary) ──
+const CALLSIGN_PRONUNCIATION_KEY = 'atc_callsign_pronunciation_v1';
+function defaultCallsignPronunciation(){
+  return { AAR:'Asiana', IY:'Ivory', BT:'Black Bat', KF:'Carrier', TR:'Trooper', KAL:'Korean Air', MG:'Magic' };
+}
+function loadCallsignPronunciation(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(CALLSIGN_PRONUNCIATION_KEY) || 'null');
+    if(raw && typeof raw === 'object') return raw;
+  }catch{}
+  return defaultCallsignPronunciation();
+}
+function saveCallsignPronunciation(map){
+  try{ localStorage.setItem(CALLSIGN_PRONUNCIATION_KEY, JSON.stringify(map || {})); }catch{}
+}
+// Converts ATC instruction text into a voice-friendly version: RWY -> runway,
+// and known callsign prefixes -> their configured pronunciation. Only used
+// for speech synthesis input; the on-screen ATC log keeps the original text.
+function speechFriendlyText(text){
+  let out = String(text || '');
+  out = out.replace(/\bRWY\b/gi, 'runway');
+  const map = (state.atc && state.atc.callsignPronunciation) || {};
+  const prefixes = Object.keys(map).filter(k=>k).sort((a,b)=>b.length-a.length);
+  if(prefixes.length){
+    const re = new RegExp(`\\b(${prefixes.map(p=>p.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')).join('|')})(\\d{1,4})\\b`, 'g');
+    out = out.replace(re, (m, prefix, digits)=>{
+      const pron = map[prefix];
+      return pron ? `${pron} ${digits}` : m;
+    });
+  }
+  return out;
 }
 function atcEls(){
   return {
@@ -1604,53 +1388,6 @@ function buildSpeedInstruction(callsign, targetSpd, refSpd){
   if(Math.round(targetSpd) === Math.round(refSpd)) return '';
   return `${targetSpd > refSpd ? 'Increase' : 'Reduce'} speed to ${Math.round(targetSpd)} knots, ${atcCallsign(callsign)}`;
 }
-/*__VOICE_HELPERS_START__*/
-const ATC_DIGIT_WORDS={'0':'zero','1':'wun','2':'two','3':'tree','4':'four','5':'fife','6':'six','7':'seven','8':'eight','9':'niner'};
-const ATC_NATO_WORDS={A:'alpha',B:'bravo',C:'charlie',D:'delta',E:'echo',F:'foxtrot',G:'golf',H:'hotel',I:'india',J:'juliett',K:'kilo',L:'lima',M:'mike',N:'november',O:'oscar',P:'papa',Q:'quebec',R:'romeo',S:'sierra',T:'tango',U:'uniform',V:'victor',W:'whiskey',X:'x-ray',Y:'yankee',Z:'zulu'};
-const ATC_TELEPHONY_KEY='atc_callsign_telephony_v1';
-function atcTelephonyDefaults(){ return []; }
-function atcTelephonyLoad(){ try{ const v=JSON.parse(localStorage.getItem(ATC_TELEPHONY_KEY)||'null'); if(Array.isArray(v)) return v.map(e=>({code:String(e.code||'').toUpperCase(),name:String(e.name||'')})).filter(e=>e.code); }catch{} return []; }
-function atcTelephonySave(list){ try{ localStorage.setItem(ATC_TELEPHONY_KEY, JSON.stringify(list||[])); }catch{} }
-function spokenDigits(str){ return String(str||'').split('').map(ch=>ATC_DIGIT_WORDS[ch]||ATC_NATO_WORDS[ch.toUpperCase()]||ch).join(' '); }
-function spokenCallsign(cs){
-  const s=String(cs||'').trim().toUpperCase();
-  if(!s) return 'unknown';
-  const tele=atcTelephonyLoad();
-  let matched=null;
-  for(const e of tele){
-    const c=String(e.code||'').trim().toUpperCase();
-    if(c && s.startsWith(c) && (!matched || c.length>matched.code.length)) matched={code:c,name:String(e.name||'').trim()};
-  }
-  const rest = matched ? s.slice(matched.code.length) : s;
-  const letterPart=[], digitPart=[];
-  for(const ch of rest){ if(ch>='0'&&ch<='9') digitPart.push(ch); else if(/[A-Z]/.test(ch)) letterPart.push(ch); }
-  const spokenLetters=[];
-  if(!matched || !matched.name){ (matched?matched.code.split(''):[]).forEach(ch=>spokenLetters.push(ch)); }
-  letterPart.forEach(ch=>spokenLetters.push(ch));
-  const words=[];
-  if(matched && matched.name) words.push(matched.name);
-  if(spokenLetters.length) words.push(...spokenLetters.map(ch=>ATC_NATO_WORDS[ch]||ch));
-  if(digitPart.length) words.push(...digitPart.map(d=>ATC_DIGIT_WORDS[d]||d));
-  return words.length?words.join(' '):s.toLowerCase();
-}
-function spokenAltitude(alt){
-  const a=Math.round(Number(alt)||0);
-  if(a%100===0){
-    const th=Math.floor(a/1000), hu=Math.floor((a%1000)/100);
-    const parts=[];
-    if(th>0){ if(th<10) parts.push(ATC_DIGIT_WORDS[String(th)]); else parts.push(spokenDigits(String(th))); parts.push('thousand'); }
-    if(hu>0) parts.push(ATC_DIGIT_WORDS[String(hu)],'hundred');
-    if(parts.length) return parts.join(' ');
-  }
-  return spokenDigits(String(a));
-}
-function spokenHeading(hdg){ const n=Math.round(normalizeDeg(Number(hdg)||0))%360; return spokenDigits(String(n).padStart(3,'0')); }
-function spokenSpeed(v){ return spokenDigits(String(Math.max(0,Math.round(Number(v)||0)))); }
-function buildAltitudeSpoken(cs,target,ref){ if(!Number.isFinite(target)||!Number.isFinite(ref)||Math.round(target)===Math.round(ref)) return ''; return `${target>=ref?'Climb':'Descend'} and maintain ${spokenAltitude(target)}, ${spokenCallsign(cs)}`; }
-function buildHeadingSpoken(cs,target,ref){ if(!Number.isFinite(target)||!Number.isFinite(ref)) return ''; const w=atcHeadingTurnWord(ref,target); if(!w) return ''; return `Turn ${w} heading ${spokenHeading(target)}, ${spokenCallsign(cs)}`; }
-function buildSpeedSpoken(cs,target,ref){ if(!Number.isFinite(target)||!Number.isFinite(ref)||Math.round(target)===Math.round(ref)) return ''; return `${target>ref?'Increase':'Reduce'} speed to ${spokenSpeed(target)} knots, ${spokenCallsign(cs)}`; }
-function buildApproachSpoken(cs){ return `Cleared runway ${spokenDigits(runwayNameFromHeading(state.runway.heading))} approach, report established on the localizer, ${spokenCallsign(cs)}`; }
-/*__VOICE_HELPERS_END__*/
 function buildApproachInstruction(callsign){
   return `Cleared RWY ${runwayNameFromHeading(state.runway.heading)} approach, report established on the localizer, ${atcCallsign(callsign)}`;
 }
@@ -1665,7 +1402,7 @@ function renderAtcLog(){
   els.body.innerHTML = entries.map(item=>`
     <div class="atc-bubble ${item.type === 'readback' ? 'readback' : ''}">
       <div class="atc-meta">
-        <span class="atc-tag">${item.type === 'readback' ? 'READBACK' : (item.type === 'voice' ? 'VOICE ATC' : 'ATC')}</span>
+        <span class="atc-tag">${item.type === 'readback' ? 'READBACK' : 'ATC'}</span>
         <span class="atc-time">${item.at || '00:00:00'}</span>
       </div>
       <div class="atc-text">${item.text}</div>
@@ -1703,7 +1440,7 @@ function drainAtcSpeechQueue(){
   const next = state.atc.queue && state.atc.queue.shift ? state.atc.queue.shift() : '';
   if(!next) return;
   const voice = atcPreferredVoice();
-  const utter = new SpeechSynthesisUtterance(next);
+  const utter = new SpeechSynthesisUtterance(speechFriendlyText(next));
   if(voice){ utter.voice = voice; state.atc.voiceName = voice.name; }
   utter.lang = (voice && voice.lang) || 'en-US';
   utter.rate = Number(state.atc.rate) || 1;
@@ -1738,7 +1475,7 @@ function pushAtcInstruction(text, meta={}){
   });
   state.atcLog = state.atcLog.slice(0,18);
   syncAtcPanel();
-  if(!(meta && meta.silent)) queueAtcSpeech(meta && meta.speak ? String(meta.speak) : clean);
+  queueAtcSpeech(clean);
 }
 function pushAtcInstructions(items){
   (items || []).forEach(item=>{
@@ -1751,6 +1488,7 @@ function initAtcUi(){
   state.atc = Object.assign({}, atcDefaultConfig(), state.atc || {}, loadAtcRuntimeConfig());
   state.atc.queue = [];
   state.atc.speaking = false;
+  state.atc.callsignPronunciation = loadCallsignPronunciation();
   const els = atcEls();
   if(!els.panel) return;
   if(els.toggle && !els.toggle.dataset.bound){
@@ -1778,7 +1516,99 @@ function initAtcUi(){
     window.__atcVoicesBound = true;
     window.speechSynthesis.addEventListener?.('voiceschanged', syncAtcPanel);
   }
+  initCsPronounceUi();
+  initAtcPanelVisibilityUi();
   syncAtcPanel();
+}
+// ── Callsign pronunciation editor UI (Admin panel) ──
+function renderCsPronounceList(){
+  const list = document.getElementById('csPronounceList');
+  if(!list) return;
+  const map = state.atc.callsignPronunciation || {};
+  const keys = Object.keys(map);
+  list.innerHTML = keys.map(k=>`
+    <div class="cs-row" data-prefix="${k}">
+      <input type="text" class="cs-prefix" maxlength="4" value="${k}" placeholder="BT">
+      <input type="text" class="cs-pron" value="${map[k]}" placeholder="Black Bat">
+      <button type="button" class="cs-del danger">✕</button>
+    </div>
+  `).join('') || '<div class="cs-hint">등록된 발음이 없습니다. + 추가를 눌러 등록하세요.</div>';
+}
+function csPronounceCommitFromDom(){
+  const list = document.getElementById('csPronounceList');
+  if(!list) return;
+  const rows = Array.from(list.querySelectorAll('.cs-row'));
+  const map = {};
+  rows.forEach(row=>{
+    const prefix = row.querySelector('.cs-prefix')?.value.trim().toUpperCase() || '';
+    const pron = row.querySelector('.cs-pron')?.value.trim() || '';
+    if(prefix && pron) map[prefix] = pron;
+  });
+  state.atc.callsignPronunciation = map;
+  saveCallsignPronunciation(map);
+}
+function initCsPronounceUi(){
+  const toggleBtn = document.getElementById('csPronounceToggleBtn');
+  const body = document.getElementById('csPronounceBody');
+  const addBtn = document.getElementById('csPronounceAddBtn');
+  const resetBtn = document.getElementById('csPronounceResetBtn');
+  const list = document.getElementById('csPronounceList');
+  if(!toggleBtn || toggleBtn.dataset.bound) { renderCsPronounceList(); return; }
+  toggleBtn.dataset.bound = '1';
+  toggleBtn.addEventListener('click', ()=>{
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    toggleBtn.classList.toggle('active', !isOpen);
+    if(!isOpen) renderCsPronounceList();
+  });
+  addBtn.addEventListener('click', ()=>{
+    csPronounceCommitFromDom();
+    const row = document.createElement('div');
+    row.className = 'cs-row';
+    row.innerHTML = `<input type="text" class="cs-prefix" maxlength="4" placeholder="BT"><input type="text" class="cs-pron" placeholder="Black Bat"><button type="button" class="cs-del danger">✕</button>`;
+    list.appendChild(row);
+    row.querySelector('.cs-prefix')?.focus();
+  });
+  resetBtn.addEventListener('click', ()=>{
+    state.atc.callsignPronunciation = defaultCallsignPronunciation();
+    saveCallsignPronunciation(state.atc.callsignPronunciation);
+    renderCsPronounceList();
+    dom.statusLine.textContent = 'CALLSIGN 발음 기본값 복원';
+  });
+  list.addEventListener('click', (e)=>{
+    if(e.target.classList.contains('cs-del')){
+      e.target.closest('.cs-row')?.remove();
+      csPronounceCommitFromDom();
+    }
+  });
+  list.addEventListener('change', (e)=>{
+    if(e.target.classList.contains('cs-prefix') || e.target.classList.contains('cs-pron')){
+      csPronounceCommitFromDom();
+    }
+  });
+  renderCsPronounceList();
+}
+// ── Voice panel show/hide toggle ──
+const ATC_PANEL_VISIBLE_KEY = 'atc_panel_visible_v1';
+function initAtcPanelVisibilityUi(){
+  const btn = document.getElementById('atcPanelToggleBtn');
+  const panel = document.getElementById('atcCommandPanel');
+  if(!btn || !panel || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  let visible = true;
+  try{ const saved = localStorage.getItem(ATC_PANEL_VISIBLE_KEY); if(saved !== null) visible = saved === '1'; }catch{}
+  const applyVisibility = ()=>{
+    panel.classList.toggle('voice-panel-hidden', !visible);
+    btn.classList.toggle('panel-hidden', !visible);
+    btn.textContent = visible ? '🔊 VOICE PANEL' : '🔈 VOICE PANEL';
+  };
+  applyVisibility();
+  btn.addEventListener('click', ()=>{
+    visible = !visible;
+    try{ localStorage.setItem(ATC_PANEL_VISIBLE_KEY, visible ? '1' : '0'); }catch{}
+    applyVisibility();
+    dom.statusLine.textContent = visible ? 'VOICE PANEL SHOWN' : 'VOICE PANEL HIDDEN';
+  });
 }
 function patternSideHeading(rwyHdg, side='right'){
   // 화면에서 긴 점선(파이널 연장선) 쪽을 위로 보고 판단하는 좌/우 기준을 사용한다.
@@ -1986,7 +1816,7 @@ function adjustSelectedHeading(delta){
   if(dom.editHeading) dom.editHeading.value = Math.round(t.targetHeading);
   syncSelectedPanel();
   const msg = buildHeadingInstruction(t.callsign, t.targetHeading, refHdg);
-  if(msg) pushAtcInstruction(msg, { key:`hdg:${t.callsign}:${Math.round(t.targetHeading)}`, speak:buildHeadingSpoken(t.callsign, t.targetHeading, refHdg) });
+  if(msg) pushAtcInstruction(msg, { key:`hdg:${t.callsign}:${Math.round(t.targetHeading)}` });
   dom.statusLine.textContent = `${t.callsign} HDG ${String(Math.round(t.targetHeading)).padStart(3,'0')}`;
 }
 function adjustSelectedSpeed(delta){
@@ -1996,7 +1826,7 @@ function adjustSelectedSpeed(delta){
   if(dom.editSpeed) dom.editSpeed.value = Math.round(t.targetSpeedKt);
   syncSelectedPanel();
   const msg = buildSpeedInstruction(t.callsign, t.targetSpeedKt, refSpd);
-  if(msg) pushAtcInstruction(msg, { key:`spd:${t.callsign}:${Math.round(t.targetSpeedKt)}`, speak:buildSpeedSpoken(t.callsign, t.targetSpeedKt, refSpd) });
+  if(msg) pushAtcInstruction(msg, { key:`spd:${t.callsign}:${Math.round(t.targetSpeedKt)}` });
   dom.statusLine.textContent = `${t.callsign} SPD ${Math.round(t.targetSpeedKt)}KT`;
 }
 function adjustSelectedAltitude(delta){
@@ -2006,7 +1836,7 @@ function adjustSelectedAltitude(delta){
   if(dom.editAlt) dom.editAlt.value = Math.round(t.targetAltitudeFt);
   syncSelectedPanel();
   const msg = buildAltitudeInstruction(t.callsign, t.targetAltitudeFt, refAlt);
-  if(msg) pushAtcInstruction(msg, { key:`alt:${t.callsign}:${Math.round(t.targetAltitudeFt)}`, speak:buildAltitudeSpoken(t.callsign, t.targetAltitudeFt, refAlt) });
+  if(msg) pushAtcInstruction(msg, { key:`alt:${t.callsign}:${Math.round(t.targetAltitudeFt)}` });
   dom.statusLine.textContent = `${t.callsign} ALT ${Math.round(t.targetAltitudeFt)}FT`;
 }
 function setSelectedVerticalMode(vsFpm){
@@ -2023,7 +1853,7 @@ function setSelectedVerticalMode(vsFpm){
   if(dom.editAlt) dom.editAlt.value = Math.round(t.targetAltitudeFt);
   syncSelectedPanel();
   const msg = buildAltitudeInstruction(t.callsign, t.targetAltitudeFt, t.altitudeFt);
-  if(msg) pushAtcInstruction(msg, { key:`vs-alt:${t.callsign}:${Math.round(t.targetAltitudeFt)}:${Math.round(vsFpm)}`, speak:buildAltitudeSpoken(t.callsign, t.targetAltitudeFt, t.altitudeFt) });
+  if(msg) pushAtcInstruction(msg, { key:`vs-alt:${t.callsign}:${Math.round(t.targetAltitudeFt)}:${Math.round(vsFpm)}` });
   dom.statusLine.textContent = `${t.callsign} ${vsFpm>0 ? 'CLIMB' : 'DESCENT'} ${Math.round(Math.abs(vsFpm))}FPM`;
 }
 function drawHudLadder(g, w, h, pitchDeg, bankDeg){
@@ -2145,7 +1975,7 @@ function drawRunwayAndSymbols(g, w, h, t){
   const dist = Math.hypot(d.dx, d.dy);
   const relAngle = Math.atan2(rel.right, Math.max(0.05, rel.fwd)) * 180 / Math.PI;
   const pitchDeg = clamp((Math.atan(((currentVerticalRateFpm(t)/60) || 0) / Math.max(80, t.speedKt*1.68781)) * 180 / Math.PI) * state.cockpit.pitchGain, -12, 12);
-  const bankDeg = flightBankDeg(t);
+  const bankDeg = clamp(angleDiff(t.targetHeading ?? t.heading, t.heading) * 0.55, -28, 28);
   drawHudLadder(g, w, h, pitchDeg, bankDeg);
   drawCenterSymbol(g, w, h);
   const xScale = Math.tan(rad(relAngle)) / Math.tan(rad(state.cockpit.fovDeg/2));
@@ -2539,10 +2369,10 @@ function updatePatternMode(t, dt){
       break;
     case 'base':
       if(!manualOverride) t.targetHeading = normalizeDeg(sideHdg + 180);
-      // 선회반경 TR = V²/(g·tan(bank)) — 뱅크 25° 기준.
+      // 표준율 선회(3°/sec) 기준 선회 반경(NM) ≈ 속도(kt)/188.5.
       // 이 반경만큼 미리 선회를 시작해야 파이널 센터라인을 크로스하지 않고 롤아웃할 수 있다.
-      const turnRadiusNm = turnRadiusNmFor(t.speedKt || 160, 25);
-      const finalLeadNm = clamp(turnRadiusNm * 1.15, 0.4, 2.2);
+      const turnRadiusNm = (t.speedKt || 160) / 188.5;
+      const finalLeadNm = clamp(turnRadiusNm * 1.15, 0.4, 1.6);
       if(nmLat <= finalLeadNm){
         t.patternPhase = 'done';
         t.locMode = true;
@@ -2711,6 +2541,7 @@ function updateLocMode(t, dt){
 function updateTrackTruth(dt){
   const wind = windVectorPxPerSec();
   for(const t of state.tracks){
+    const turnRate = 3.0 * dt;
 
     if(t.pattern && t.patternPhase && t.patternPhase !== 'done'){
       updatePatternMode(t, dt);
@@ -2738,8 +2569,7 @@ function updateTrackTruth(dt){
     const altDiff   = t.targetAltitudeFt - t.altitudeFt;
     const altStep   = altDiff > 0 ? Math.min(altDiff, climbRate) : Math.max(altDiff, -descRate);
 
-    // 속도·뱅크 기반 선회: 표준율 고정(3°/s) 대신 실제 선회반경 공식을 따른다.
-    t.heading = normalizeDeg(t.heading + headingTurnStepDeg(t, dt));
+    t.heading = normalizeDeg(t.heading + clamp(angleDiff(t.targetHeading, t.heading), -turnRate, turnRate));
     t.speedKt += (t.targetSpeedKt - t.speedKt) * Math.min(1, dt * 0.20);
     t.altitudeFt += altStep;
     const air = headingVector(t.heading);
@@ -3709,9 +3539,9 @@ document.getElementById('applyTrackBtn').addEventListener('click', ()=>{
   t.gcaPointName = dom.gcaPointSelect ? (dom.gcaPointSelect.value || '') : '';
   syncSelectedPanel();
   pushAtcInstructions([
-    { text: buildAltitudeInstruction(t.callsign, t.targetAltitudeFt, refAlt), key:`apply-alt:${t.callsign}:${Math.round(t.targetAltitudeFt)}`, speak:buildAltitudeSpoken(t.callsign, t.targetAltitudeFt, refAlt) },
-    { text: buildHeadingInstruction(t.callsign, t.targetHeading, t.heading), key:`apply-hdg:${t.callsign}:${Math.round(t.targetHeading)}`, speak:buildHeadingSpoken(t.callsign, t.targetHeading, t.heading) },
-    { text: buildSpeedInstruction(t.callsign, t.targetSpeedKt, refSpd), key:`apply-spd:${t.callsign}:${Math.round(t.targetSpeedKt)}`, speak:buildSpeedSpoken(t.callsign, t.targetSpeedKt, refSpd) }
+    { text: buildAltitudeInstruction(t.callsign, t.targetAltitudeFt, refAlt), key:`apply-alt:${t.callsign}:${Math.round(t.targetAltitudeFt)}` },
+    { text: buildHeadingInstruction(t.callsign, t.targetHeading, t.heading), key:`apply-hdg:${t.callsign}:${Math.round(t.targetHeading)}` },
+    { text: buildSpeedInstruction(t.callsign, t.targetSpeedKt, refSpd), key:`apply-spd:${t.callsign}:${Math.round(t.targetSpeedKt)}` }
   ]);
   dom.statusLine.textContent=`TRACK UPDATED · ${t.callsign}` + (t.gcaPointName ? ` · P/GCA ${t.gcaPointName}` : '');
 });
@@ -3764,7 +3594,7 @@ document.getElementById('locIntercept').addEventListener('click', ()=>{
   t.locPhase = 'intercept';
   t._locHdgOverrideUntil = 0;
   t.gcaSequenceStage = t.gcaPointName ? 'loc_then_pattern' : '';
-  pushAtcInstruction(buildApproachInstruction(t.callsign), { key:`app:${t.callsign}:RWY${runwayNameFromHeading(state.runway.heading)}`, speak:buildApproachSpoken(t.callsign) });
+  pushAtcInstruction(buildApproachInstruction(t.callsign), { key:`app:${t.callsign}:RWY${runwayNameFromHeading(state.runway.heading)}` });
   dom.statusLine.textContent = `${t.callsign} · LOC INTERCEPT ENGAGED · RWY ${runwayNameFromHeading(state.runway.heading)}${t.gcaPointName ? ` · THEN ${patternSideLabel(getTrackPatternSide(t))} 장주 · AFTER LANDING P/GCA ${t.gcaPointName}` : ''}`;
 });
 
@@ -3785,8 +3615,8 @@ document.getElementById('breakoutBtn').addEventListener('click', ()=>{
   if(dom.editAlt) dom.editAlt.value = 4000;
   syncSelectedPanel();
   pushAtcInstructions([
-    { text: buildAltitudeInstruction(t.callsign, 4000, t.altitudeFt), key:`breakout-alt:${t.callsign}:4000`, speak:buildAltitudeSpoken(t.callsign, 4000, t.altitudeFt) },
-    { text: buildHeadingInstruction(t.callsign, breakoutHdg, refHdg), key:`breakout-hdg:${t.callsign}:${Math.round(breakoutHdg)}`, speak:buildHeadingSpoken(t.callsign, breakoutHdg, refHdg) }
+    { text: buildAltitudeInstruction(t.callsign, 4000, t.altitudeFt), key:`breakout-alt:${t.callsign}:4000` },
+    { text: buildHeadingInstruction(t.callsign, breakoutHdg, refHdg), key:`breakout-hdg:${t.callsign}:${Math.round(breakoutHdg)}` }
   ]);
   dom.statusLine.textContent = `${t.callsign} · BREAKOUT · CLIMB 4000FT · HDG ${formatHeading(breakoutHdg)}`;
 });
@@ -4119,7 +3949,7 @@ function exportAllData(){
     mapConfigs:  JSON.parse(localStorage.getItem('atc_map_configs_v1') || '{}'),
     mapConfig:   (window.__radarMap && window.__radarMap.exportConfig) ? window.__radarMap.exportConfig() : null,
     cockpitConfig: (window.__cockpitHud && window.__cockpitHud.exportConfig) ? window.__cockpitHud.exportConfig() : null,
-    telephony:   atcTelephonyLoad()
+    callsignPronunciation: loadCallsignPronunciation()
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const url = URL.createObjectURL(blob);
@@ -4181,20 +4011,12 @@ function importAllData(file){
         window.__cockpitHud.importConfig(data.cockpitConfig);
         imported.push('조종석 HUD 상태');
       }
-      if(Array.isArray(data.telephony)){
-        const existing = atcTelephonyLoad();
-        let added = 0;
-        for(const e of data.telephony){
-          const code = String((e && e.code) || '').trim().toUpperCase();
-          const name = String((e && e.name) || '').trim();
-          if(!code) continue;
-          const found = existing.find(x => x.code === code);
-          if(found) found.name = name; else existing.push({code:code, name:name});
-          added++;
-        }
-        atcTelephonySave(existing);
-        imported.push(`CALLSIGN 발음 ${added}개`);
-        if(window.__voiceAtc && window.__voiceAtc.refreshCsTable) window.__voiceAtc.refreshCsTable();
+      if(data.callsignPronunciation && typeof data.callsignPronunciation === 'object'){
+        const merged = Object.assign({}, loadCallsignPronunciation(), data.callsignPronunciation);
+        saveCallsignPronunciation(merged);
+        state.atc.callsignPronunciation = merged;
+        renderCsPronounceList();
+        imported.push(`Callsign 발음 ${Object.keys(data.callsignPronunciation).length}개`);
       }
       const msg = imported.length ? imported.join(', ') + ' 가져옴' : '가져올 데이터 없음';
       document.getElementById('transferStatus').textContent = msg;
@@ -5069,8 +4891,6 @@ function rad(v){return v*Math.PI/180}
 function angleDiff(target,current){let d=normalizeDeg(target-current);if(d>180)d-=360;return d}
 function headingVector(hdg){const r=rad(hdg-90);return{x:Math.cos(r),y:Math.sin(r)}}
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
-function turnBankForError(errDeg){ return clamp(8 + Math.abs(errDeg) * 0.5, 8, 25); }
-function flightBankDeg(t){ if(!t) return 0; const err = angleDiff(t.targetHeading ?? t.heading, t.heading); if(!Number.isFinite(err) || Math.abs(err) < 0.25) return 0; return Math.sign(err) * turnBankForError(err); }
 function currentVerticalRateFpm(t){ if(!t) return 0; const diff=(t.targetAltitudeFt??t.altitudeFt)-t.altitudeFt; const cmd=Number(t.commandVsFpm ?? t._commandVsFpm ?? 0); if(Number.isFinite(cmd) && Math.abs(cmd) >= 50 && Math.abs(diff) >= 20) return cmd; if(Math.abs(diff) < 20) return 0; return diff>0?Math.abs(t.climbRateFpm||0):-Math.abs(t.descRateFpm||0); }
 function pxToNm(px,snap){ return px / (snap.pxPerNm || 1); }
 function worldDeltaNm(from,to,snap){ return { dx:pxToNm(to.x-from.x,snap), dy:pxToNm(to.y-from.y,snap) }; }
@@ -5198,7 +5018,7 @@ function drawScene(snap,w,h){
   const dist=Math.max(0.1, Math.hypot(d.dx,d.dy));
   const vsi=currentVerticalRateFpm(t);
   const pitchDeg=clamp((Math.atan(((vsi/60)||0)/Math.max(80,t.speedKt*1.68781))*180/Math.PI)*(snap.cockpit.pitchGain||0.55),-12,12);
-  const bankDeg=flightBankDeg(t);
+  const bankDeg=clamp(angleDiff(t.targetHeading??t.heading,t.heading)*0.55,-28,28);
   drawBackdrop(w,h,pitchDeg);
   drawHudLadder(w,h,pitchDeg,bankDeg);
   drawCenterSymbol(w,h);
@@ -5465,9 +5285,9 @@ tick();
     syncCockpitPanel();
     saveCockpitRuntimeConfig();
     pushAtcInstructions([
-      { text: buildHeadingInstruction(t.callsign, t.targetHeading, t.heading), key:`abs-hdg:${t.callsign}:${Math.round(t.targetHeading ?? 0)}`, speak:buildHeadingSpoken(t.callsign, t.targetHeading, t.heading) },
-      { text: buildSpeedInstruction(t.callsign, t.targetSpeedKt, prevSpdTarget), key:`abs-spd:${t.callsign}:${Math.round(t.targetSpeedKt ?? 0)}`, speak:buildSpeedSpoken(t.callsign, t.targetSpeedKt, prevSpdTarget) },
-      { text: buildAltitudeInstruction(t.callsign, t.targetAltitudeFt, t.altitudeFt), key:`abs-alt:${t.callsign}:${Math.round(t.targetAltitudeFt ?? 0)}`, speak:buildAltitudeSpoken(t.callsign, t.targetAltitudeFt, t.altitudeFt) }
+      { text: buildHeadingInstruction(t.callsign, t.targetHeading, t.heading), key:`abs-hdg:${t.callsign}:${Math.round(t.targetHeading ?? 0)}` },
+      { text: buildSpeedInstruction(t.callsign, t.targetSpeedKt, prevSpdTarget), key:`abs-spd:${t.callsign}:${Math.round(t.targetSpeedKt ?? 0)}` },
+      { text: buildAltitudeInstruction(t.callsign, t.targetAltitudeFt, t.altitudeFt), key:`abs-alt:${t.callsign}:${Math.round(t.targetAltitudeFt ?? 0)}` }
     ]);
     dom.statusLine.textContent = t.callsign + ' TARGET VALUES APPLIED';
   }
@@ -6255,286 +6075,6 @@ tick();
   window.__radarMap = { exportConfig, importConfig, mapCfgLibLoad, refreshList: refreshMapConfigList };
 
 })();
-</script>
-
-<script>
-/*__VOICE_MODULE_FILE_START__*/
-(function(){
-  'use strict';
-/*__VOICE_PURE_START__*/
-  function fnLev(a,b){
-    a=String(a||''); b=String(b||'');
-    if(a===b) return 0;
-    const m=a.length, n=b.length;
-    if(!m) return n; if(!n) return m;
-    let prev=new Array(n+1), cur=new Array(n+1);
-    for(let j=0;j<=n;j++) prev[j]=j;
-    for(let i=1;i<=m;i++){
-      cur[0]=i;
-      for(let j=1;j<=n;j++){
-        cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
-      }
-      const tmp=prev; prev=cur; cur=tmp;
-    }
-    return prev[n];
-  }
-  function fnNormalizeTranscript(raw, tele){
-    let s=' '+String(raw||'').toLowerCase()+' ';
-    s=s.replace(/[.,!?;:]/g,' ');
-    const wordDigits={zero:'0',oh:'0',o:'0',wun:'1',one:'1',two:'2',too:'2',three:'3',tree:'3',four:'4',for:'4',five:'5',fife:'5',six:'6',seven:'7',eight:'8',ait:'8',nine:'9',niner:'9'};
-    s=s.split(/\s+/).map(w=>Object.prototype.hasOwnProperty.call(wordDigits,w)?wordDigits[w]:w).filter(Boolean).join(' ');
-    s=s.replace(/\b(\d(?:\s+\d)+)\b/g, function(seg){ return seg.replace(/\s+/g,''); });
-    s=s.replace(/(\d+)\s*thousand(?:\s*(\d+)\s*hundred)?/g, function(m,a,b){ return ' '+String(Number(a)*1000+(b?Number(b)*100:0))+' '; });
-    s=s.replace(/(\d+)\s*hundred/g, function(m,a){ return ' '+String(Number(a)*100)+' '; });
-    s=s.replace(/flight\s*level\s*(\d{3})/g, function(m,a){ return ' '+String(Number(a)*100)+' '; });
-    const list=(tele||[]);
-    list.slice().sort(function(a,b){ return String(b.name||'').length-String(a.name||'').length; }).forEach(function(e){
-      const nm=String(e.name||'').trim().toLowerCase(); const code=String(e.code||'').trim().toLowerCase();
-      if(!nm||!code) return;
-      const re=new RegExp('(^|\\s)'+nm.split(/\s+/).map(function(w){return w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}).join('\\s+')+'(?=\\s|$)','g');
-      s=s.replace(re,'$1'+code+' ');
-    });
-    const codes=list.map(function(e){return String(e.code||'').trim().toLowerCase();}).filter(Boolean);
-    if(codes.length){
-      const reJoin=new RegExp('\\b('+codes.join('|')+')\\s+(\\d{1,5})\\b','g');
-      s=s.replace(reJoin,'$1$2');
-    }
-    return s.replace(/\s+/g,' ').trim();
-  }
-  function fnResolveTrack(csRaw, tracks){
-    const target=String(csRaw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-    if(!target) return null;
-    let best=null, bestScore=Infinity;
-    for(const t of (tracks||[])){
-      const up=String(t.callsign||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-      if(!up) continue;
-      if(up===target) return {track:t, exact:true};
-      let sc;
-      if(up.startsWith(target)||target.startsWith(up)) sc=Math.abs(up.length-target.length)*0.5;
-      else sc=fnLev(up,target);
-      if(sc<bestScore){ bestScore=sc; best=t; }
-    }
-    return (best && bestScore<=2) ? {track:best, exact:false} : null;
-  }
-  function fnParseCommands(norm){
-    const found=[];
-    const overlaps=function(s,e){ return found.some(c=>s<c.e && e>c.s); };
-    const scaleAlt=function(r){ const v=Number(r); const L=String(r).length; if(L===3 && r[0]==='0') return v*100; return L>=4?v:(L===3?v*10:v*100); };
-    let m;
-    const reApp=/\bcleared\s+(?:ils\s+)?runway\s*(\d{1,2})\b/g;
-    while((m=reApp.exec(norm))) found.push({type:'approach',runwayNum:m[1],s:m.index,e:m.index+m[0].length});
-    const reTurn=/\bturn\s+(left|right)\s+(?:heading\s*|course\s*)?(\d{2,3})\b/g;
-    while((m=reTurn.exec(norm))) found.push({type:'heading',dir:m[1],value:Number(m[2])*(m[2].length===2?10:1),raw:m[2],s:m.index,e:m.index+m[0].length});
-    const reFly=/\bfly\s+(?:heading\s*|course\s*)?(?:(left|right)\s+)?(\d{2,3})\b/g;
-    while((m=reFly.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'heading',dir:m[1]||'',value:Number(m[2])*(m[2].length===2?10:1),raw:m[2],s:m.index,e:m.index+m[0].length}); }
-    const reAlt=/\b(climb|descend)\b\s*(?:and\s*)?(?:maintain\s*|to\s*|up\s*to\s*|down\s*to\s*)?(\d{2,5})\b/g;
-    while((m=reAlt.exec(norm))) found.push({type:'altitude',verb:m[1],value:scaleAlt(m[2]),raw:m[2],s:m.index,e:m.index+m[0].length});
-    const reMaint=/\bmaintain\s+(\d{2,5})\b/g;
-    while((m=reMaint.exec(norm))){
-      if(overlaps(m.index,m.index+m[0].length)) continue;
-      const raw=m[1]; const knots=/knot/.test(norm.slice(m.index));
-      if(knots || raw.length<=3) found.push({type:'speed',verb:'maintain',value:Number(raw)*(raw.length===2?10:1),raw:raw,s:m.index,e:m.index+m[0].length});
-      else found.push({type:'altitude',verb:'maintain',value:scaleAlt(raw),raw:raw,s:m.index,e:m.index+m[0].length});
-    }
-    const reSpd=/\b(reduce|increase|slow|speed\sup)\b(?:\s+(?:speed|to|speed\s+to))*\s*(\d{2,3})\b/g;
-    while((m=reSpd.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'speed',verb:(m[1]==='slow')?'reduce':((m[1]==='speed up')?'increase':m[1]),value:Number(m[2])*(m[2].length===2?10:1),raw:m[2],s:m.index,e:m.index+m[0].length}); }
-    const reSpd2=/\bspeed\s+(?:to\s+)?(\d{2,3})\b/g;
-    while((m=reSpd2.exec(norm))){ if(!overlaps(m.index,m.index+m[0].length)) found.push({type:'speed',verb:'maintain',value:Number(m[1])*(m[1].length===2?10:1),raw:m[1],s:m.index,e:m.index+m[0].length}); }
-    return found;
-  }
-/*__VOICE_PURE_END__*/
-
-  let rec=null, recActive=false, finalText='';
-
-  function setPttStatus(msg){
-    const el=document.getElementById('pttStatus');
-    if(el) el.textContent=msg;
-  }
-  function updatePttUi(){
-    const btn=document.getElementById('pttBtn');
-    if(btn){
-      btn.textContent = recActive ? 'TX... 말하세요' : 'HOLD TO TALK (SPACE)';
-      btn.classList.toggle('danger', recActive);
-    }
-  }
-  function ensureRecognition(){
-    if(rec) return rec;
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){ setPttStatus('이 브라우저는 음성 인식 미지원 - Chrome/Edge에서 열어주세요'); return null; }
-    rec=new SR();
-    rec.lang='en-US'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
-    rec.onresult=function(ev){
-      let interim='';
-      for(let i=ev.resultIndex;i<ev.results.length;i++){
-        const r=ev.results[i];
-        if(r.isFinal) finalText+=r[0].transcript;
-        else interim+=r[0].transcript;
-      }
-      const liveEl=document.getElementById('pttLive');
-      if(liveEl) liveEl.textContent=(finalText+' '+interim).trim()||'-';
-    };
-    rec.onend=function(){
-      recActive=false; updatePttUi();
-      const txt=finalText.trim(); finalText='';
-      if(txt) processVoiceCommand(txt);
-    };
-    rec.onerror=function(ev){
-      recActive=false; updatePttUi();
-      if(ev.error==='not-allowed') setPttStatus('마이크 권한 차단 - https 또는 localhost 실행 후 권한 허용 필요');
-      else if(ev.error==='no-speech') setPttStatus('음성 없음 - 다시 PTT');
-      else setPttStatus('인식 오류: '+ev.error);
-    };
-    return rec;
-  }
-  function startPTT(){
-    const r=ensureRecognition(); if(!r) return;
-    if(recActive) return;
-    try{ finalText=''; r.start(); recActive=true; setPttStatus('TX - 지시를 영어로 말하세요'); updatePttUi(); }
-    catch(e){}
-  }
-  function stopPTT(){
-    if(rec && recActive){ try{ rec.stop(); }catch(e){} }
-  }
-  function pilotSayAgain(){
-    pushAtcInstruction('Say again.', {type:'readback', key:'sa-'+Date.now(), speak:'Say again'});
-  }
-  function executeVoiceCommands(t, cmds){
-    const wasSelected=(state.selectedId===t.id);
-    let k=0; const nk=function(){ return 'vc'+Date.now()+'_'+(k++); };
-    if(cmds.heading){
-      const c=cmds.heading;
-      t.targetHeading=normalizeDeg(c.value);
-      if(t.locMode || (t.pattern && t.patternPhase && t.patternPhase!=='done')) t._locHdgOverrideUntil=performance.now()+10000;
-      if(wasSelected && dom.editHeading) dom.editHeading.value=Math.round(t.targetHeading);
-      const dirW=c.dir?c.dir:'heading';
-      pushAtcInstruction('Turn '+dirW+' heading '+String(Math.round(c.value)).padStart(3,'0')+', '+t.callsign, {type:'voice', silent:true, key:nk()});
-      pushAtcInstruction('Turning '+dirW+' heading '+String(Math.round(c.value)).padStart(3,'0')+', '+t.callsign, {type:'readback', key:nk(), speak:'Turning '+dirW+' heading '+spokenHeading(c.value)+', '+spokenCallsign(t.callsign)});
-    }
-    if(cmds.altitude){
-      const c=cmds.altitude;
-      t.targetAltitudeFt=clamp(c.value,0,45000);
-      if(wasSelected && dom.editAlt) dom.editAlt.value=Math.round(t.targetAltitudeFt);
-      const isMaint=(c.verb==='maintain');
-      const up=(c.verb==='climb');
-      pushAtcInstruction((isMaint?'Maintain ':((up?'Climb':'Descend')+' and maintain '))+Math.round(t.targetAltitudeFt)+', '+t.callsign, {type:'voice', silent:true, key:nk()});
-      pushAtcInstruction((isMaint?'Maintaining ':((up?'Climbing':'Descending')+' and maintaining '))+Math.round(t.targetAltitudeFt)+', '+t.callsign, {type:'readback', key:nk(), speak:(isMaint?'Maintaining ':((up?'Climbing':'Descending')+' and maintaining '))+spokenAltitude(t.targetAltitudeFt)+', '+spokenCallsign(t.callsign)});
-    }
-    if(cmds.speed){
-      const c=cmds.speed;
-      t.targetSpeedKt=clamp(c.value,60,420);
-      if(wasSelected && dom.editSpeed) dom.editSpeed.value=Math.round(t.targetSpeedKt);
-      const isMaint=(c.verb==='maintain');
-      const red=(c.verb==='reduce');
-      pushAtcInstruction((isMaint?'Maintain ':((red?'Reduce':'Increase')+' speed to '))+Math.round(t.targetSpeedKt)+' knots, '+t.callsign, {type:'voice', silent:true, key:nk()});
-      pushAtcInstruction((isMaint?'Maintaining ':((red?'Reducing':'Increasing')+' speed to '))+Math.round(t.targetSpeedKt)+' knots, '+t.callsign, {type:'readback', key:nk(), speak:(isMaint?'Maintaining ':((red?'Reducing':'Increasing')+' speed to '))+spokenSpeed(t.targetSpeedKt)+' knots, '+spokenCallsign(t.callsign)});
-    }
-    if(cmds.approach){
-      const c=cmds.approach;
-      t.pattern=false; t.patternPhase=''; t.directFix=null; t.directFixName=''; t.directFixQueue=[]; t.procedure=null;
-      t.locMode=true; t.locPhase='intercept'; t._locHdgOverrideUntil=0;
-      t.gcaSequenceStage=t.gcaPointName?'loc_then_pattern':'';
-      pushAtcInstruction('Cleared RWY '+c.runwayNum+' approach, report established on the localizer, '+t.callsign, {type:'voice', silent:true, key:nk()});
-      pushAtcInstruction('Cleared RWY '+c.runwayNum+' approach, will report established, '+t.callsign, {type:'readback', key:nk(), speak:'Cleared runway '+spokenDigits(c.runwayNum)+' approach, will report established, '+spokenCallsign(t.callsign)});
-    }
-    if(wasSelected) syncSelectedPanel();
-    dom.statusLine.textContent=t.callsign+' - VOICE CMD APPLIED';
-  }
-  function processVoiceCommand(raw){
-    const tele=atcTelephonyLoad();
-    const norm=fnNormalizeTranscript(raw, tele);
-    const liveEl=document.getElementById('pttLive');
-    if(liveEl) liveEl.textContent=String(raw||'').trim()||'-';
-    const csMatches=[]; const re=/\b([a-z]{2,4})(\d{1,5})\b/g; let m;
-    while((m=re.exec(norm))) csMatches.push({code:m[1], digits:m[2], raw:m[0]});
-    let resolved=null;
-    for(const cm of csMatches){ const r=fnResolveTrack(cm.code+cm.digits, state.tracks||[]); if(r){ resolved=r; break; } }
-    const cmds=fnParseCommands(norm);
-    if(!cmds.length || (!resolved && csMatches.length)){
-      pilotSayAgain();
-      dom.statusLine.textContent='VOICE - NOT UNDERSTOOD';
-      return;
-    }
-    const t=resolved?resolved.track:(typeof selectedTrack==='function'?selectedTrack():null);
-    if(!t){ pilotSayAgain(); dom.statusLine.textContent='VOICE - TRACK NOT FOUND'; return; }
-    const last={}; for(const c of cmds) last[c.type]=c;
-    executeVoiceCommands(t,last);
-    if(typeof syncSelectedPanel==='function') syncSelectedPanel();
-  }
-  function buildVoicePanel(){
-    if(document.getElementById('voicePanel')) return;
-    const sec=document.createElement('section');
-    sec.className='panel'; sec.id='voicePanel';
-    sec.innerHTML=[
-      '<h3>VOICE PTT - CALLSIGN</h3>',
-      '<div class="hint">PTT: 스페이스바 또는 버튼을 누른 채 말하고 떼세요 (영어 인식). 지시 예: "Asiana one two three, descend and maintain three thousand" / "turn right heading two two zero" / "reduce speed to two five zero" / "cleared runway two zero approach"</div>',
-      '<div class="actions"><button id="pttBtn" class="secondary" type="button">HOLD TO TALK (SPACE)</button></div>',
-      '<div class="hint" id="pttStatus" style="margin-top:6px;">마이크 대기</div>',
-      '<div class="stat"><span>인식 문장</span><span id="pttLive" style="text-align:right;">-</span></div>',
-      '<div style="margin-top:8px;">',
-      '  <div style="font-size:11px;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;">CALLSIGN 발음표 (TTS/음성인식 공용)</div>',
-      '  <div id="csRows" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto;"></div>',
-      '  <div class="grid2" style="margin-top:6px;">',
-      '    <input id="csNewCode" placeholder="AAR" maxlength="4" style="text-transform:uppercase;">',
-      '    <input id="csNewName" placeholder="Asiana">',
-      '  </div>',
-      '  <div class="actions">',
-      '    <button id="csAddBtn" type="button">추가</button>',
-      '    <button id="csResetBtn" class="secondary" type="button">전체 삭제</button>',
-      '  </div>',
-      '</div>'
-    ].join('');
-    const sb=document.getElementById('mainSidebar');
-    if(sb) sb.insertBefore(sec, sb.firstChild); else document.body.appendChild(sec);
-    const btn=document.getElementById('pttBtn');
-    btn.addEventListener('mousedown', startPTT);
-    btn.addEventListener('touchstart', function(e){ e.preventDefault(); startPTT(); });
-    window.addEventListener('mouseup', stopPTT);
-    window.addEventListener('touchend', stopPTT);
-    document.addEventListener('keydown', function(e){
-      if(e.code!=='Space') return;
-      const tag=(document.activeElement&&document.activeElement.tagName)||'';
-      if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') return;
-      e.preventDefault();
-      if(!e.repeat) startPTT();
-    });
-    document.addEventListener('keyup', function(e){ if(e.code==='Space') stopPTT(); });
-    document.getElementById('csAddBtn').addEventListener('click', function(){
-      const codeEl=document.getElementById('csNewCode'), nameEl=document.getElementById('csNewName');
-      const code=(codeEl.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-      const name=(nameEl.value||'').trim();
-      if(!code||!name){ dom.statusLine.textContent='CODE + 발음 모두 입력하세요'; return; }
-      const list=atcTelephonyLoad();
-      const found=list.find(e=>e.code===code);
-      if(found) found.name=name; else list.push({code:code,name:name});
-      atcTelephonySave(list); renderCsTable();
-      codeEl.value=''; nameEl.value='';
-      dom.statusLine.textContent='CALLSIGN 발음 저장됨 - '+code+' -> '+name;
-    });
-    document.getElementById('csResetBtn').addEventListener('click', function(){
-      atcTelephonySave([]); renderCsTable();
-      dom.statusLine.textContent='CALLSIGN 발음 전체 삭제됨';
-    });
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR) setPttStatus('이 브라우저는 음성 인식 미지원 - Chrome/Edge에서 열어주세요');
-  }
-  function renderCsTable(){
-    const wrap=document.getElementById('csRows'); if(!wrap) return;
-    const list=atcTelephonyLoad();
-    if(!list.length){ wrap.innerHTML='<div class="hint">등록된 발음 없음</div>'; return; }
-    wrap.innerHTML=list.map(function(e,i){
-      return '<div class="stat" style="padding:4px 0;"><span class="mono">'+e.code+' - '+e.name+'</span><button type="button" class="danger cs-del" data-i="'+i+'" style="width:auto;padding:2px 8px;font-size:10px;">삭제</button></div>';
-    }).join('');
-    wrap.querySelectorAll('.cs-del').forEach(function(b){
-      b.addEventListener('click', function(){
-        const l=atcTelephonyLoad(); l.splice(Number(b.dataset.i),1); atcTelephonySave(l); renderCsTable();
-      });
-    });
-  }
-  buildVoicePanel();
-  renderCsTable();
-  window.__voiceAtc={ processVoiceCommand:processVoiceCommand, fnNormalizeTranscript:fnNormalizeTranscript, fnParseCommands:fnParseCommands, fnResolveTrack:fnResolveTrack, fnLev:fnLev, atcTelephonyLoad:atcTelephonyLoad, refreshCsTable:renderCsTable };
-})();
-/*__VOICE_MODULE_FILE_END__*/
 </script>
 </body>
 </html>
